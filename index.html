@@ -300,6 +300,47 @@
 .menu-sub .menu-btn { padding: 9px 12px; font-size: 12.5px; font-weight: 600; }
 
 
+
+    .campo select, .campo textarea, .fila-ref input {
+  width: 100%; padding: 13px 14px; border: 1.5px solid var(--borde); border-radius: 12px;
+  font-size: 15px; color: var(--oscuro); background: var(--beige-fondo);
+  outline: none; font-family: inherit;
+}
+.campo select:focus, .campo textarea:focus, .fila-ref input:focus { border-color: var(--dorado); background: var(--blanco); }
+.campo textarea { resize: vertical; min-height: 70px; }
+.fila-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 520px) { .fila-2 { grid-template-columns: 1fr; } }
+.grupo-form {
+  font-size: 12px; font-weight: 800; color: var(--dorado); letter-spacing: 1.2px;
+  text-transform: uppercase; margin: 20px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--dorado-claro);
+}
+.edad-txt { font-size: 12.5px; font-weight: 700; color: var(--dorado); margin-top: 6px; }
+.bloque-conyuge {
+  display: none; background: var(--beige-fondo); border: 1px solid var(--dorado-claro);
+  border-radius: 14px; padding: 14px; margin-bottom: 15px;
+}
+.fila-ref {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px;
+  border: 1px solid var(--borde); border-radius: 12px; margin-bottom: 8px; background: var(--blanco);
+}
+.fila-ref .ref-nombre, .fila-ref .btn-quitar-ref { grid-column: 1 / -1; }
+.btn-quitar-ref {
+  justify-self: end; border: 1px solid var(--borde); background: var(--beige-fondo);
+  border-radius: 9px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--error-txt);
+}
+.tarjeta-cli {
+  border: 1.5px solid var(--borde); border-radius: 14px; padding: 12px 14px;
+  margin-bottom: 10px; background: var(--blanco); cursor: pointer; font-size: 14px;
+}
+.tarjeta-cli:active { background: var(--beige-fondo); }
+.cli-sub { font-size: 12.5px; color: var(--oscuro-suave); margin-top: 4px; }
+.id-chip { font-size: 11px; font-weight: 800; color: var(--dorado); background: var(--info-bg); border-radius: 8px; padding: 3px 8px; }
+.ficha-fila {
+  display: flex; justify-content: space-between; gap: 14px; padding: 9px 0;
+  border-bottom: 1px solid var(--borde); font-size: 13px;
+}
+.ficha-fila span { color: var(--oscuro-suave); font-weight: 600; }
+.ficha-fila strong { text-align: right; word-break: break-word; }
     
   </style>
 </head>
@@ -481,38 +522,106 @@
       <!-- ÁREA PRINCIPAL LIMPIA -->
       <main id="areaPrincipalPanel" style="flex:1; padding:20px 16px 36px; max-width:960px; width:100%; margin:0 auto; text-align:left;">
 
-        <!-- SECCIÓN 1: CLIENTES (INICIAL) -->
-        <div id="secClientes" class="seccion-panel" style="background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
-          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
-            <div>
-              <div class="titulo-principal" style="text-align:left;">Clientes</div>
-              <div class="subtitulo" style="text-align:left; margin-bottom:0;">Base principal de clientes y procesos de la firma.</div>
-            </div>
-            <button type="button" id="btnIrNuevoCliente" class="btn-primario" style="width:auto; padding:10px 16px; font-size:13px;">+ Nuevo cliente</button>
-          </div>
+     <!-- SECCIÓN 1: CLIENTES -->
+<div id="secClientes" class="seccion-panel" style="background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+    <div>
+      <div class="titulo-principal" style="text-align:left;">Clientes</div>
+      <div class="subtitulo" style="text-align:left; margin-bottom:0;">Base principal de clientes de la firma.</div>
+    </div>
+    <button type="button" id="btnIrNuevoCliente" class="btn-primario" style="width:auto; padding:10px 16px; font-size:13px;">+ Nuevo cliente</button>
+  </div>
 
-          <div class="campo" style="margin-bottom:14px;">
-            <input type="text" id="buscarClienteInput" placeholder="Buscar por nombre, cédula/RUC o proceso...">
-          </div>
+  <!-- VISTA: BUSCAR / LISTA -->
+  <div id="vistaBuscarClientes">
+    <div class="campo" style="margin-bottom:14px;">
+      <input type="text" id="buscarClienteInput" placeholder="Buscar por nombre, cédula/RUC o teléfono...">
+    </div>
+    <div id="listaClientesVista"></div>
+  </div>
 
-          <div id="bloqueNuevoCliente" style="display:none; background:var(--beige-fondo); border:1px solid var(--dorado-claro); border-radius:14px; padding:16px; margin-bottom:16px;">
-            <div style="font-size:14px; font-weight:800; color:var(--oscuro); margin-bottom:12px;">Registrar cliente (borrador inicial)</div>
-            <div class="campo"><label>Nombres y apellidos</label><input type="text" id="cliNombre" placeholder="Ej. CABRERA TIPANTUÑA JOSELYN YESEÑA"></div>
-            <div class="campo"><label>Cédula / RUC</label><input type="text" id="cliIdentificacion" placeholder="Número de cédula o RUC"></div>
-            <div class="campo"><label>Teléfono / WhatsApp</label><input type="text" id="cliTelefono" placeholder="Ej. 099..."></div>
-            <div class="campo"><label>Correo electrónico</label><input type="email" id="cliCorreo" placeholder="correo@ejemplo.com"></div>
-            <div class="campo"><label>Observación / Referido</label><input type="text" id="cliNotas" placeholder="Notas iniciales o referido"></div>
-            <div style="display:flex; gap:10px; flex-wrap:wrap;">
-              <button type="button" id="btnGuardarBorradorCliente" class="btn-primario" style="width:auto; padding:10px 18px; font-size:13px;">Guardar (próximo paso Sheets)</button>
-              <button type="button" id="btnCancelarNuevoCliente" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button>
-            </div>
-            <div id="avisoBorradorCliente" class="msg-info" style="margin-top:12px;"></div>
-          </div>
+  <!-- VISTA: NUEVO CLIENTE -->
+  <div id="bloqueNuevoCliente" style="display:none;">
+    <div class="grupo-form" style="margin-top:0;">Identificación</div>
+    <div class="fila-2">
+      <div class="campo">
+        <label for="cliTipoId">Tipo</label>
+        <select id="cliTipoId">
+          <option value="Cédula">Cédula</option>
+          <option value="RUC">RUC</option>
+          <option value="Pasaporte">Pasaporte</option>
+        </select>
+      </div>
+      <div class="campo">
+        <label for="cliIdentificacion">Número *</label>
+        <input type="text" id="cliIdentificacion" inputmode="numeric" maxlength="10" placeholder="10 dígitos">
+      </div>
+    </div>
+    <div class="campo">
+      <label for="cliNombre">Nombre completo *</label>
+      <input type="text" id="cliNombre" style="text-transform:uppercase;" placeholder="Apellidos y nombres">
+    </div>
 
-          <div id="listaClientesVista" class="msg-info" style="display:block;">
-            Aquí aparecerán los clientes cargados desde tu hoja <strong>Clientes</strong> de Google Sheets. En el siguiente paso creamos esa hoja y conectamos la lectura y el guardado.
-          </div>
-        </div>
+    <div class="grupo-form">Datos personales</div>
+    <div class="fila-2">
+      <div class="campo">
+        <label for="cliFechaNac">Fecha de nacimiento</label>
+        <input type="date" id="cliFechaNac">
+        <div class="edad-txt" id="cliEdadTxt"></div>
+      </div>
+      <div class="campo">
+        <label for="cliEstadoCivil">Estado civil</label>
+        <select id="cliEstadoCivil">
+          <option value="">Seleccionar...</option>
+          <option value="Soltero">Soltero/a</option>
+          <option value="Casado">Casado/a</option>
+          <option value="Divorciado">Divorciado/a</option>
+          <option value="Viudo">Viudo/a</option>
+          <option value="Unión de hecho">Unión de hecho</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bloque-conyuge" id="bloqueConyuge">
+      <div style="font-size:13px; font-weight:800; margin-bottom:12px;">Datos del cónyuge / pareja</div>
+      <div class="campo"><label for="cliConyugeNombre">Nombre completo</label><input type="text" id="cliConyugeNombre" style="text-transform:uppercase;"></div>
+      <div class="fila-2">
+        <div class="campo" style="margin-bottom:0;"><label for="cliConyugeCedula">Cédula</label><input type="text" id="cliConyugeCedula" inputmode="numeric" maxlength="10"></div>
+        <div class="campo" style="margin-bottom:0;"><label for="cliConyugeTelefono">Teléfono</label><input type="tel" id="cliConyugeTelefono" inputmode="tel"></div>
+      </div>
+    </div>
+
+    <div class="campo"><label for="cliProfesion">Profesión / ocupación</label><input type="text" id="cliProfesion"></div>
+
+    <div class="grupo-form">Contacto</div>
+    <div class="fila-2">
+      <div class="campo"><label for="cliTelefono">Teléfono *</label><input type="tel" id="cliTelefono" inputmode="tel" placeholder="099..."></div>
+      <div class="campo"><label for="cliWhatsapp">WhatsApp</label><input type="tel" id="cliWhatsapp" inputmode="tel" placeholder="Si es distinto"></div>
+    </div>
+    <div class="campo"><label for="cliCorreo">Correo electrónico</label><input type="email" id="cliCorreo" placeholder="correo@ejemplo.com"></div>
+    <div class="fila-2">
+      <div class="campo"><label for="cliDireccion">Dirección</label><input type="text" id="cliDireccion"></div>
+      <div class="campo"><label for="cliCiudad">Ciudad</label><input type="text" id="cliCiudad"></div>
+    </div>
+
+    <div class="grupo-form">Referencias personales</div>
+    <div id="contenedorReferencias"></div>
+    <button type="button" id="btnAgregarReferencia" class="btn-secundario" style="margin-top:0; margin-bottom:16px;">➕ Agregar referencia</button>
+
+    <div class="grupo-form">Otros</div>
+    <div class="campo"><label for="cliReferidoPor">Referido por</label><input type="text" id="cliReferidoPor" placeholder="Quién lo recomendó"></div>
+    <div class="campo"><label for="cliObservaciones">Observaciones</label><textarea id="cliObservaciones"></textarea></div>
+
+    <div id="errorCliente" class="msg-error"></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="button" id="btnGuardarCliente" class="btn-primario" style="width:auto; padding:12px 22px;">Guardar cliente</button>
+      <button type="button" id="btnCancelarNuevoCliente" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- VISTA: FICHA -->
+  <div id="fichaClienteVista" style="display:none;"></div>
+</div>
 
         <!-- SECCIÓN 2: INICIO -->
         <div id="secInicio" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
@@ -900,26 +1009,14 @@ document.querySelectorAll('#menuLateralDesplegable [data-seccion]').forEach(btn 
 
     activarSeccionPanel(sec);
 
-    if (sec === 'secClientes') {
-      document.getElementById('bloqueNuevoCliente').style.display = (modo === 'nuevo') ? 'block' : 'none';
+       if (sec === 'secClientes') {
+      abrirClientesModo(modo === 'nuevo' ? 'nuevo' : 'lista');
     }
     cerrarMenuLateral();
   });
 });
 
-document.getElementById('btnIrNuevoCliente').addEventListener('click', function() {
-  document.getElementById('bloqueNuevoCliente').style.display = 'block';
-});
 
-document.getElementById('btnCancelarNuevoCliente').addEventListener('click', function() {
-  document.getElementById('bloqueNuevoCliente').style.display = 'none';
-});
-
-document.getElementById('btnGuardarBorradorCliente').addEventListener('click', function() {
-  const aviso = document.getElementById('avisoBorradorCliente');
-  aviso.style.display = 'block';
-  aviso.textContent = 'Listo para conectar a Google Sheets: en el siguiente paso creamos la pestaña "Clientes" y guardamos aquí.';
-});
 
 document.getElementById('btnIrCambioPassDesdeCuenta').addEventListener('click', function() {
   mostrarVista('vistaCambioPass');
@@ -934,6 +1031,295 @@ document.getElementById('btnCerrarSesionPanel').addEventListener('click', async 
   document.getElementById('passLogin').value = '';
   mostrarVista('vistaLogin');
 });
+
+
+// ==================== CLIENTES ====================
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+// Llama al servidor mandando el token; si la sesión venció, vuelve al login
+async function apiConSesion(action, params) {
+  const res = await llamarApi(action, [tokenActual].concat(params || []));
+  if (res && res.sesionExpirada) {
+    tokenActual = null;
+    cerrarMenuLateral();
+    document.getElementById('passLogin').value = '';
+    mostrarVista('vistaLogin');
+    alert(res.mensaje);
+  }
+  return res;
+}
+
+function abrirClientesModo(modo) {
+  document.getElementById('vistaBuscarClientes').style.display = (modo === 'lista') ? 'block' : 'none';
+  document.getElementById('bloqueNuevoCliente').style.display = (modo === 'nuevo') ? 'block' : 'none';
+  document.getElementById('fichaClienteVista').style.display = (modo === 'ficha') ? 'block' : 'none';
+  document.getElementById('btnIrNuevoCliente').style.display = (modo === 'nuevo') ? 'none' : 'inline-block';
+  if (modo === 'lista') cargarClientes();
+  if (modo === 'nuevo') prepararFormularioCliente();
+  window.scrollTo({ top: 0 });
+}
+
+// ---------- Formulario ----------
+function agregarFilaReferencia() {
+  const div = document.createElement('div');
+  div.className = 'fila-ref';
+  div.innerHTML =
+    '<input type="text" class="ref-nombre" placeholder="Nombre" style="text-transform:uppercase;">' +
+    '<input type="text" class="ref-parentesco" placeholder="Parentesco">' +
+    '<input type="tel" class="ref-telefono" inputmode="tel" placeholder="Teléfono">' +
+    '<button type="button" class="btn-quitar-ref">🗑 Quitar</button>';
+  div.querySelector('.btn-quitar-ref').onclick = function() { div.remove(); };
+  document.getElementById('contenedorReferencias').appendChild(div);
+}
+
+function actualizarTipoId() {
+  const tipo = document.getElementById('cliTipoId').value;
+  const inp = document.getElementById('cliIdentificacion');
+  if (tipo === 'Cédula') { inp.maxLength = 10; inp.inputMode = 'numeric'; inp.placeholder = '10 dígitos'; }
+  else if (tipo === 'RUC') { inp.maxLength = 13; inp.inputMode = 'numeric'; inp.placeholder = '13 dígitos'; }
+  else { inp.maxLength = 15; inp.inputMode = 'text'; inp.placeholder = 'Número de pasaporte'; }
+  if (tipo !== 'Pasaporte') inp.value = inp.value.replace(/\D/g, '').slice(0, inp.maxLength);
+}
+
+function calcularEdad(fecha) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+  if (!m) return '';
+  const hoy = new Date();
+  let edad = hoy.getFullYear() - Number(m[1]);
+  const mes = hoy.getMonth() + 1 - Number(m[2]);
+  if (mes < 0 || (mes === 0 && hoy.getDate() < Number(m[3]))) edad--;
+  return edad >= 0 ? edad : '';
+}
+
+function actualizarEdad() {
+  const edad = calcularEdad(document.getElementById('cliFechaNac').value);
+  document.getElementById('cliEdadTxt').textContent = (edad !== '') ? ('Edad: ' + edad + ' años') : '';
+}
+
+function actualizarConyuge() {
+  const ec = document.getElementById('cliEstadoCivil').value;
+  document.getElementById('bloqueConyuge').style.display = (ec === 'Casado' || ec === 'Unión de hecho') ? 'block' : 'none';
+}
+
+function prepararFormularioCliente() {
+  const h = new Date();
+  document.getElementById('cliFechaNac').max =
+    h.getFullYear() + '-' + String(h.getMonth() + 1).padStart(2, '0') + '-' + String(h.getDate()).padStart(2, '0');
+  if (!document.querySelector('#contenedorReferencias .fila-ref')) agregarFilaReferencia();
+  document.getElementById('errorCliente').style.display = 'none';
+}
+
+function limpiarFormularioCliente() {
+  ['cliIdentificacion', 'cliNombre', 'cliFechaNac', 'cliProfesion', 'cliDireccion', 'cliCiudad',
+   'cliTelefono', 'cliWhatsapp', 'cliCorreo', 'cliReferidoPor', 'cliObservaciones',
+   'cliConyugeNombre', 'cliConyugeCedula', 'cliConyugeTelefono'
+  ].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('cliTipoId').value = 'Cédula';
+  document.getElementById('cliEstadoCivil').value = '';
+  document.getElementById('contenedorReferencias').innerHTML = '';
+  agregarFilaReferencia();
+  actualizarTipoId();
+  actualizarEdad();
+  actualizarConyuge();
+  document.getElementById('errorCliente').style.display = 'none';
+}
+
+async function guardarClienteForm() {
+  const btn = document.getElementById('btnGuardarCliente');
+  const err = document.getElementById('errorCliente');
+  err.style.display = 'none';
+
+  const v = function(id) { return document.getElementById(id).value.trim(); };
+  const datos = {
+    tipoId: v('cliTipoId'),
+    identificacion: v('cliIdentificacion'),
+    nombre: v('cliNombre'),
+    fechaNacimiento: v('cliFechaNac'),
+    estadoCivil: v('cliEstadoCivil'),
+    profesion: v('cliProfesion'),
+    direccion: v('cliDireccion'),
+    ciudad: v('cliCiudad'),
+    telefono: v('cliTelefono'),
+    whatsapp: v('cliWhatsapp'),
+    correo: v('cliCorreo'),
+    referidoPor: v('cliReferidoPor'),
+    observaciones: v('cliObservaciones'),
+    conyugeNombre: v('cliConyugeNombre'),
+    conyugeCedula: v('cliConyugeCedula'),
+    conyugeTelefono: v('cliConyugeTelefono'),
+    referencias: Array.from(document.querySelectorAll('#contenedorReferencias .fila-ref')).map(function(f) {
+      return {
+        nombre: f.querySelector('.ref-nombre').value.trim(),
+        parentesco: f.querySelector('.ref-parentesco').value.trim(),
+        telefono: f.querySelector('.ref-telefono').value.trim()
+      };
+    })
+  };
+
+  function mostrarError(msg) {
+    err.textContent = msg;
+    err.style.display = 'block';
+    err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  if (!datos.nombre || !datos.identificacion || !datos.telefono) {
+    mostrarError('Nombre, identificación y teléfono son obligatorios.');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    const res = await apiConSesion('guardarCliente', [datos]);
+    if (!res.success) {
+      if (!res.sesionExpirada) mostrarError(res.mensaje || 'No se pudo guardar.');
+      return;
+    }
+    limpiarFormularioCliente();
+    verFichaCliente(res.idCliente, res.mensaje);
+  } catch (e) {
+    mostrarError(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar cliente';
+  }
+}
+
+// ---------- Lista y búsqueda ----------
+let seqBusquedaClientes = 0;
+
+async function cargarClientes() {
+  const mi = ++seqBusquedaClientes;
+  const cont = document.getElementById('listaClientesVista');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando clientes...</div>';
+  try {
+    const res = await apiConSesion('listarClientes', [document.getElementById('buscarClienteInput').value.trim()]);
+    if (mi !== seqBusquedaClientes) return;
+    if (!res.success) {
+      cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      return;
+    }
+    if (!res.clientes.length) {
+      cont.innerHTML = '<div class="msg-info" style="display:block;">No hay clientes para mostrar.</div>';
+      return;
+    }
+    cont.innerHTML = res.clientes.map(function(c) {
+      const extra = [];
+      if (c.edad !== '') extra.push(c.edad + ' años');
+      if (c.estadoCivil) extra.push(c.estadoCivil);
+      if (c.estado && c.estado !== 'Activo') extra.push(c.estado);
+      return '<div class="tarjeta-cli" data-id="' + esc(c.id) + '">' +
+        '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+          '<strong>' + esc(c.nombre) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+        '<div class="cli-sub">' + esc(c.tipoId) + ' ' + esc(c.identificacion) + ' · ' + esc(c.telefono) + '</div>' +
+        (extra.length ? '<div class="cli-sub">' + esc(extra.join(' · ')) + '</div>' : '') +
+      '</div>';
+    }).join('');
+  } catch (e) {
+    if (mi === seqBusquedaClientes) {
+      cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+    }
+  }
+}
+
+// ---------- Ficha ----------
+function telefonoWa(t) {
+  let d = String(t || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.indexOf('0') === 0) d = '593' + d.slice(1);
+  return d;
+}
+
+function filaFicha(etiqueta, valor) {
+  return valor ? '<div class="ficha-fila"><span>' + etiqueta + '</span><strong>' + esc(valor) + '</strong></div>' : '';
+}
+
+async function verFichaCliente(id, mensajeOk) {
+  abrirClientesModo('ficha');
+  const cont = document.getElementById('fichaClienteVista');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando ficha...</div>';
+  const volver = '<button type="button" class="btn-secundario" id="btnVolverLista" style="width:auto; margin:0 0 14px;">← Volver a la lista</button>';
+
+  try {
+    const res = await apiConSesion('obtenerCliente', [id]);
+    if (!res.success) {
+      cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      document.getElementById('btnVolverLista').onclick = function() { abrirClientesModo('lista'); };
+      return;
+    }
+
+    const c = res.cliente;
+    const wa = telefonoWa(c.whatsapp || c.telefono);
+    const tel = String(c.telefono || '').replace(/[^\d+]/g, '');
+
+    let html = volver;
+    if (mensajeOk) html += '<div class="msg-info" style="display:block;">' + esc(mensajeOk) + '</div>';
+    html += '<div style="font-size:18px; font-weight:800;">' + esc(c.nombre) + '</div>';
+    html += '<div class="subtitulo" style="text-align:left; margin:4px 0 14px;">ID ' + esc(c.id) + ' · ' + esc(c.estado) + '</div>';
+    html += '<div style="margin-bottom:12px;">';
+    if (tel) html += '<a href="tel:' + esc(tel) + '" class="btn-secundario" style="display:inline-block; width:auto; margin:0 8px 8px 0; text-decoration:none;">📞 Llamar</a>';
+    if (wa) html += '<a href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener" class="btn-secundario" style="display:inline-block; width:auto; margin:0 0 8px; text-decoration:none;">💬 WhatsApp</a>';
+    html += '</div>';
+
+    html += filaFicha(esc(c.tipoId), c.identificacion);
+    html += filaFicha('Nacimiento', c.fechaNacimiento ? (c.fechaNacimiento + (c.edad !== '' ? ' (' + c.edad + ' años)' : '')) : '');
+    html += filaFicha('Estado civil', c.estadoCivil);
+    html += filaFicha('Cónyuge', [c.conyugeNombre, c.conyugeCedula, c.conyugeTelefono].filter(Boolean).join(' · '));
+    html += filaFicha('Profesión', c.profesion);
+    html += filaFicha('Teléfono', c.telefono);
+    html += filaFicha('WhatsApp', c.whatsapp);
+    html += filaFicha('Correo', c.correo);
+    html += filaFicha('Dirección', [c.direccion, c.ciudad].filter(Boolean).join(', '));
+    html += filaFicha('Referido por', c.referidoPor);
+    html += filaFicha('Observaciones', c.observaciones);
+    html += filaFicha('Registrado', [c.fechaRegistro, c.registradoPor].filter(Boolean).join(' · '));
+
+    if (res.referencias && res.referencias.length) {
+      html += '<div class="grupo-form">Referencias personales</div>';
+      html += res.referencias.map(function(r) {
+        return filaFicha(r.parentesco || 'Referencia', [r.nombre, r.telefono].filter(Boolean).join(' · '));
+      }).join('');
+    }
+
+    cont.innerHTML = html;
+    document.getElementById('btnVolverLista').onclick = function() { abrirClientesModo('lista'); };
+  } catch (e) {
+    cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+    document.getElementById('btnVolverLista').onclick = function() { abrirClientesModo('lista'); };
+  }
+}
+
+// ---------- Eventos ----------
+document.getElementById('cliTipoId').addEventListener('change', actualizarTipoId);
+document.getElementById('cliIdentificacion').addEventListener('input', function() {
+  if (document.getElementById('cliTipoId').value !== 'Pasaporte') this.value = this.value.replace(/\D/g, '');
+});
+document.getElementById('cliConyugeCedula').addEventListener('input', function() { this.value = this.value.replace(/\D/g, ''); });
+document.getElementById('cliFechaNac').addEventListener('change', actualizarEdad);
+document.getElementById('cliEstadoCivil').addEventListener('change', actualizarConyuge);
+document.getElementById('btnAgregarReferencia').addEventListener('click', agregarFilaReferencia);
+document.getElementById('btnGuardarCliente').addEventListener('click', guardarClienteForm);
+document.getElementById('btnIrNuevoCliente').addEventListener('click', function() { abrirClientesModo('nuevo'); });
+document.getElementById('btnCancelarNuevoCliente').addEventListener('click', function() {
+  limpiarFormularioCliente();
+  abrirClientesModo('lista');
+});
+
+let temporizadorBusqueda = null;
+document.getElementById('buscarClienteInput').addEventListener('input', function() {
+  clearTimeout(temporizadorBusqueda);
+  temporizadorBusqueda = setTimeout(cargarClientes, 350);
+});
+
+document.getElementById('listaClientesVista').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli');
+  if (t) verFichaCliente(t.getAttribute('data-id'));
+});
+    
   </script>
 </body>
 </html>
