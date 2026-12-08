@@ -394,24 +394,120 @@
     <div class="tarjeta" id="contenedorRecuperar"></div>
   </section>
 
-  <!-- BIENVENIDA PREVIA (HASTA ARMAR EL PANEL INTERNO) -->
-  <section id="vistaAccesoCorrecto" class="vista-acceso">
-    <div class="tarjeta">
-      <img class="logo-tarjeta" src="https://i.ibb.co/d0zqXfst/Gemini-Generated-Image-vuraptvuraptvura.jpg" alt="Logo Kluge">
-      <div class="titulo-principal" id="saludoUsuario">¡Bienvenida!</div>
-      <div class="subtitulo">Tu acceso fue verificado correctamente. En el siguiente paso construimos el panel interno de la firma.</div>
-      <button type="button" class="btn-primario" id="btnCerrarSesion">Cerrar sesión</button>
+ <!-- BIENVENIDA RÁPIDA + PANEL PRINCIPAL -->
+  <section id="vistaPanel" class="vista-acceso" style="display:none; min-height:100vh; width:100%; padding:0; align-items:stretch; justify-content:flex-start; background:var(--beige-fondo);">
+
+    <!-- PANTALLA DE BIENVENIDA DE UNOS MILISEGUNDOS -->
+    <div id="bienvenidaRapida" style="position:fixed; inset:0; z-index:150; background:linear-gradient(160deg, var(--blanco) 0%, var(--beige-suave) 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; transition:opacity 0.35s ease;">
+      <div class="marco-splash">
+        <img src="./logo.jpg" onerror="this.src='https://i.ibb.co/d0zqXfst/Gemini-Generated-Image-vuraptvuraptvura.jpg'" alt="Logo Kluge">
+        <div class="subtitulo-splash" style="margin-top:0; margin-bottom:6px;">Bienvenida</div>
+        <div class="titulo-splash" id="nombreBienvenidaRapida">Socia</div>
+        <div class="spinner-splash"></div>
+      </div>
+    </div>
+
+    <!-- CONTENEDOR DEL PANEL (OCULTO HASTA PASAR LA BIENVENIDA) -->
+    <div id="cuerpoPanel" style="display:none; flex-direction:column; width:100%; min-height:100vh;">
+
+      <!-- BARRA SUPERIOR -->
+      <header style="height:58px; background:var(--blanco); border-bottom:1.5px solid var(--borde); display:flex; align-items:center; justify-content:space-between; padding:0 16px; position:sticky; top:0; z-index:40; box-shadow:0 4px 16px rgba(44,29,24,0.05);">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button type="button" id="btnToggleMenuLateral" aria-label="Abrir menú" style="width:40px; height:40px; border-radius:10px; border:1.5px solid var(--dorado-claro); background:var(--beige-fondo); color:var(--oscuro); font-size:20px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center;">☰</button>
+          <img src="./logo.jpg" onerror="this.src='https://i.ibb.co/d0zqXfst/Gemini-Generated-Image-vuraptvuraptvura.jpg'" alt="Logo" style="width:36px; height:36px; border-radius:9px; object-fit:cover; border:1px solid var(--dorado-claro);">
+          <div style="text-align:left; line-height:1.15;">
+            <div style="font-size:14px; font-weight:800; color:var(--oscuro);">KLUGE LAW</div>
+            <div style="font-size:10.5px; font-weight:700; color:var(--dorado); letter-spacing:1px;">DEPARTMENT</div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="etiquetaUsuarioTop" style="font-size:12px; font-weight:700; color:var(--oscuro-suave); max-width:140px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+          <button type="button" id="btnCerrarSesionPanel" style="padding:7px 11px; border-radius:9px; border:1px solid var(--borde); background:var(--beige-fondo); color:var(--oscuro); font-size:12px; font-weight:700; cursor:pointer;">Salir</button>
+        </div>
+      </header>
+
+      <!-- FONDO OSCURO SUAVE AL ABRIR EL MENÚ (TOCANDO AQUÍ SE CIERRA) -->
+      <div id="backdropMenuLateral" style="display:none; position:fixed; inset:58px 0 0 0; background:rgba(44,29,24,0.35); z-index:45;"></div>
+
+      <!-- MENÚ LATERAL DESPLEGABLE IZQUIERDO -->
+      <aside id="menuLateralDesplegable" style="display:none; position:fixed; top:58px; left:0; bottom:0; width:260px; max-width:82vw; background:var(--blanco); border-right:1.5px solid var(--borde); box-shadow:12px 0 32px rgba(44,29,24,0.14); z-index:50; padding:18px 14px; overflow-y:auto; text-align:left;">
+        <div style="font-size:11px; font-weight:800; color:var(--dorado); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; padding:0 6px;">Menú principal</div>
+
+        <button type="button" class="btn-secundario" data-seccion="secInicio" style="margin-top:0; margin-bottom:8px; text-align:left;">🏠 Inicio</button>
+
+        <button type="button" id="btnGrupoClientes" class="btn-secundario" style="margin-top:0; margin-bottom:6px; text-align:left; background:var(--oscuro); color:var(--dorado-claro);">👥 Clientes ▾</button>
+        <div id="subMenuClientes" style="display:block; padding-left:10px; margin-bottom:10px;">
+          <button type="button" class="btn-secundario" data-seccion="secClientes" data-modo="lista" style="margin-top:0; margin-bottom:6px; text-align:left; padding:9px 12px;">• Ver y buscar clientes</button>
+          <button type="button" class="btn-secundario" data-seccion="secClientes" data-modo="nuevo" style="margin-top:0; margin-bottom:6px; text-align:left; padding:9px 12px;">• Nuevo cliente</button>
+        </div>
+
+        <button type="button" class="btn-secundario" data-seccion="secIngresos" style="margin-top:0; margin-bottom:8px; text-align:left;">💼 Ingresos y Gastos</button>
+        <button type="button" class="btn-secundario" data-seccion="secCuenta" style="margin-top:0; margin-bottom:8px; text-align:left;">🔐 Mi Cuenta</button>
+      </aside>
+
+      <!-- ÁREA PRINCIPAL LIMPIA -->
+      <main id="areaPrincipalPanel" style="flex:1; padding:20px 16px 36px; max-width:960px; width:100%; margin:0 auto; text-align:left;">
+
+        <!-- SECCIÓN 1: CLIENTES (INICIAL) -->
+        <div id="secClientes" class="seccion-panel" style="background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+            <div>
+              <div class="titulo-principal" style="text-align:left;">Clientes</div>
+              <div class="subtitulo" style="text-align:left; margin-bottom:0;">Base principal de clientes y procesos de la firma.</div>
+            </div>
+            <button type="button" id="btnIrNuevoCliente" class="btn-primario" style="width:auto; padding:10px 16px; font-size:13px;">+ Nuevo cliente</button>
+          </div>
+
+          <div class="campo" style="margin-bottom:14px;">
+            <input type="text" id="buscarClienteInput" placeholder="Buscar por nombre, cédula/RUC o proceso...">
+          </div>
+
+          <div id="bloqueNuevoCliente" style="display:none; background:var(--beige-fondo); border:1px solid var(--dorado-claro); border-radius:14px; padding:16px; margin-bottom:16px;">
+            <div style="font-size:14px; font-weight:800; color:var(--oscuro); margin-bottom:12px;">Registrar cliente (borrador inicial)</div>
+            <div class="campo"><label>Nombres y apellidos</label><input type="text" id="cliNombre" placeholder="Ej. CABRERA TIPANTUÑA JOSELYN YESEÑA"></div>
+            <div class="campo"><label>Cédula / RUC</label><input type="text" id="cliIdentificacion" placeholder="Número de cédula o RUC"></div>
+            <div class="campo"><label>Teléfono / WhatsApp</label><input type="text" id="cliTelefono" placeholder="Ej. 099..."></div>
+            <div class="campo"><label>Correo electrónico</label><input type="email" id="cliCorreo" placeholder="correo@ejemplo.com"></div>
+            <div class="campo"><label>Observación / Referido</label><input type="text" id="cliNotas" placeholder="Notas iniciales o referido"></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button type="button" id="btnGuardarBorradorCliente" class="btn-primario" style="width:auto; padding:10px 18px; font-size:13px;">Guardar (próximo paso Sheets)</button>
+              <button type="button" id="btnCancelarNuevoCliente" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button>
+            </div>
+            <div id="avisoBorradorCliente" class="msg-info" style="margin-top:12px;"></div>
+          </div>
+
+          <div id="listaClientesVista" class="msg-info" style="display:block;">
+            Aquí aparecerán los clientes cargados desde tu hoja <strong>Clientes</strong> de Google Sheets. En el siguiente paso creamos esa hoja y conectamos la lectura y el guardado.
+          </div>
+        </div>
+
+        <!-- SECCIÓN 2: INICIO -->
+        <div id="secInicio" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+          <div class="titulo-principal" style="text-align:left;">Inicio</div>
+          <div class="subtitulo" style="text-align:left; margin-bottom:14px;">Resumen rápido de Kluge Law Department.</div>
+          <div class="msg-info" style="display:block;">Panel listo para conectar indicadores de Clientes, Casos e Ingresos/Gastos paso a paso.</div>
+        </div>
+
+        <!-- SECCIÓN 3: INGRESOS Y GASTOS -->
+        <div id="secIngresos" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+          <div class="titulo-principal" style="text-align:left;">Ingresos y Gastos</div>
+          <div class="subtitulo" style="text-align:left; margin-bottom:14px;">Administración de cobros, honorarios y movimientos de caja.</div>
+          <div class="msg-info" style="display:block;">Siguiente módulo tras dejar operativa la hoja de <strong>Clientes</strong>.</div>
+        </div>
+
+        <!-- SECCIÓN 4: MI CUENTA -->
+        <div id="secCuenta" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+          <div class="titulo-principal" style="text-align:left;">Mi Cuenta</div>
+          <div class="subtitulo" style="text-align:left; margin-bottom:14px;">Gestión de sesión y contraseña de la socia.</div>
+          <button type="button" id="btnIrCambioPassDesdeCuenta" class="btn-primario" style="width:auto; padding:11px 18px;">Cambiar mi contraseña</button>
+        </div>
+
+      </main>
     </div>
   </section>
 
-  <!-- MODAL INSTRUCCIONES INSTALAR -->
-  <div id="modalInstalar">
-    <div class="caja-modal">
-      <div class="titulo-principal">Instalar en tu celular</div>
-      <div id="pasosInstalar" class="pasos-modal"></div>
-      <button type="button" class="btn-primario" id="btnCerrarModalInstalar">Cerrar</button>
-    </div>
-  </div>
+
 
   <script>
     // PEGA AQUÍ LA URL DE TU APLICACIÓN WEB DE APPS SCRIPT (termina en /exec)
@@ -486,12 +582,27 @@
           return;
         }
 
-        tokenActual = res.token;
+       tokenActual = res.token;
         if (res.debeCambiarPassword) {
           mostrarVista('vistaCambioPass');
         } else {
-          document.getElementById('saludoUsuario').textContent = '¡Hola, ' + (res.nombre || 'Socia') + '!';
-          mostrarVista('vistaAccesoCorrecto');
+          document.getElementById('nombreBienvenidaRapida').textContent = res.nombre || 'Socia';
+          document.getElementById('etiquetaUsuarioTop').textContent = res.nombre || 'Socia';
+          document.getElementById('bienvenidaRapida').style.display = 'flex';
+          document.getElementById('bienvenidaRapida').style.opacity = '1';
+          document.getElementById('cuerpoPanel').style.display = 'none';
+          mostrarVista('vistaPanel');
+
+          setTimeout(() => {
+            const b = document.getElementById('bienvenidaRapida');
+            b.style.opacity = '0';
+            setTimeout(() => {
+              b.style.display = 'none';
+              document.getElementById('cuerpoPanel').style.display = 'flex';
+              cerrarMenuLateral();
+              activarSeccionPanel('secClientes');
+            }, 350);
+          }, 1200);
         }
       } catch (err) {
         errDiv.textContent = err.message;
@@ -714,6 +825,80 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+
+
+
+
+
+
+    function abrirMenuLateral() {
+  document.getElementById('menuLateralDesplegable').style.display = 'block';
+  document.getElementById('backdropMenuLateral').style.display = 'block';
+}
+
+function cerrarMenuLateral() {
+  document.getElementById('menuLateralDesplegable').style.display = 'none';
+  document.getElementById('backdropMenuLateral').style.display = 'none';
+}
+
+function activarSeccionPanel(idSec) {
+  document.querySelectorAll('.seccion-panel').forEach(s => s.style.display = 'none');
+  const el = document.getElementById(idSec);
+  if (el) el.style.display = 'block';
+}
+
+document.getElementById('btnToggleMenuLateral').addEventListener('click', function() {
+  const menu = document.getElementById('menuLateralDesplegable');
+  if (menu.style.display === 'block') cerrarMenuLateral();
+  else abrirMenuLateral();
+});
+
+document.getElementById('backdropMenuLateral').addEventListener('click', cerrarMenuLateral);
+
+document.getElementById('btnGrupoClientes').addEventListener('click', function() {
+  const sub = document.getElementById('subMenuClientes');
+  sub.style.display = sub.style.display === 'none' ? 'block' : 'none';
+});
+
+document.querySelectorAll('#menuLateralDesplegable [data-seccion]').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const sec = this.getAttribute('data-seccion');
+    const modo = this.getAttribute('data-modo');
+    activarSeccionPanel(sec);
+    if (sec === 'secClientes') {
+      document.getElementById('bloqueNuevoCliente').style.display = (modo === 'nuevo') ? 'block' : 'none';
+    }
+    cerrarMenuLateral();
+  });
+});
+
+document.getElementById('btnIrNuevoCliente').addEventListener('click', function() {
+  document.getElementById('bloqueNuevoCliente').style.display = 'block';
+});
+
+document.getElementById('btnCancelarNuevoCliente').addEventListener('click', function() {
+  document.getElementById('bloqueNuevoCliente').style.display = 'none';
+});
+
+document.getElementById('btnGuardarBorradorCliente').addEventListener('click', function() {
+  const aviso = document.getElementById('avisoBorradorCliente');
+  aviso.style.display = 'block';
+  aviso.textContent = 'Listo para conectar a Google Sheets: en el siguiente paso creamos la pestaña "Clientes" y guardamos aquí.';
+});
+
+document.getElementById('btnIrCambioPassDesdeCuenta').addEventListener('click', function() {
+  mostrarVista('vistaCambioPass');
+});
+
+document.getElementById('btnCerrarSesionPanel').addEventListener('click', async function() {
+  cerrarMenuLateral();
+  if (tokenActual) {
+    try { await llamarApi('cerrarSesion', [tokenActual]); } catch (e) {}
+    tokenActual = null;
+  }
+  document.getElementById('passLogin').value = '';
+  mostrarVista('vistaLogin');
+});
   </script>
 </body>
 </html>
