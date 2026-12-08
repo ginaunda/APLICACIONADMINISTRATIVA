@@ -361,7 +361,26 @@
   background: var(--info-bg); border: 1.5px solid var(--dorado);
   border-radius: 14px; padding: 16px; margin: 6px 0 18px;
 }
-    
+
+
+    .resumen-casos { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.chip-resumen { border: 1.5px solid var(--borde); border-radius: 14px; padding: 10px 12px; background: var(--beige-fondo); cursor: pointer; }
+.chip-resumen.activo { border-color: var(--dorado); background: var(--info-bg); }
+.chip-resumen .num { font-size: 22px; font-weight: 800; color: var(--oscuro); line-height: 1.1; }
+.chip-resumen .etq { font-size: 11.5px; font-weight: 700; color: var(--oscuro-suave); margin-top: 2px; }
+.estado-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 800; }
+.est-1 { background: #e3edf9; color: #1f4e8c; }
+.est-2 { background: #fbf0d4; color: #8a6410; }
+.est-3 { background: #e1f2e4; color: #25693a; }
+.est-4 { background: #fde8d6; color: #a24a0c; }
+.est-5 { background: #ececec; color: #555; }
+.est-6 { background: #f1e4e2; color: #8a3b32; }
+.tabs-caso { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 12px; }
+.tab-caso {
+  flex: 0 0 auto; padding: 8px 14px; border: 1.5px solid var(--borde); border-radius: 999px;
+  background: var(--beige-fondo); color: var(--oscuro); font-size: 12.5px; font-weight: 700; cursor: pointer;
+}
+.tab-caso.activa { background: var(--oscuro); color: var(--dorado-claro); border-color: var(--oscuro); }
   </style>
 </head>
 <body>
@@ -491,9 +510,9 @@
   <button class="menu-btn menu-grupo" data-sub="subCasos">⚖️ Casos ▾</button>
   <div id="subCasos" class="menu-sub">
     <button class="menu-btn" data-seccion="secCasos" data-modo="nuevo">• Nuevo caso</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Casos · Casos activos">• Casos activos</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Casos · Cerrados / archivados">• Cerrados / archivados</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Casos · Buscar caso">• Buscar caso</button>
+  <button class="menu-btn" data-seccion="secCasosLista" data-modo="activos">• Casos activos</button>
+<button class="menu-btn" data-seccion="secCasosLista" data-modo="cerrados">• Cerrados / archivados</button>
+<button class="menu-btn" data-seccion="secCasosLista" data-modo="todos">• Buscar caso</button>
   </div>
 
   <button class="menu-btn menu-grupo" data-sub="subAgenda">📅 Agenda ▾</button>
@@ -715,6 +734,7 @@
         <option>Con sentencia</option>
         <option>Terminado</option>
         <option>Archivado</option>
+        <option>Cerrado</option>
       </select>
     </div>
     <div class="campo">
@@ -749,7 +769,48 @@
   <div id="exitoCaso" style="display:none;"></div>
 </div>
 
+<!-- SECCIÓN: LISTA Y FICHA DE CASOS -->
+<div id="secCasosLista" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+    <div>
+      <div class="titulo-principal" id="clTitulo" style="text-align:left;">Casos activos</div>
+      <div class="subtitulo" id="clSubtitulo" style="text-align:left; margin-bottom:0;"></div>
+    </div>
+    <button type="button" id="btnNuevoCasoDesdeLista" class="btn-primario" style="width:auto; padding:10px 16px; font-size:13px;">+ Nuevo caso</button>
+  </div>
 
+  <!-- VISTA: LISTA -->
+  <div id="vistaListaCasos">
+    <div id="resumenCasos" class="resumen-casos"></div>
+    <div class="campo" style="margin-bottom:10px;">
+      <input type="text" id="buscarCasoInput" placeholder="Buscar por cliente, proceso, descripción o parte contraria...">
+    </div>
+    <div class="fila-2">
+      <div class="campo" style="margin-bottom:10px;">
+        <select id="filtroMateriaCaso">
+          <option value="">Todas las materias</option>
+          <option>Penal</option>
+          <option>Tránsito</option>
+          <option>Civil</option>
+          <option>Familia</option>
+          <option>Administrativo</option>
+          <option>Notarial</option>
+          <option>Otros</option>
+        </select>
+      </div>
+      <div class="campo" style="margin-bottom:10px;">
+        <select id="filtroEstadoCaso"></select>
+      </div>
+    </div>
+    <div id="listaCasosVista"></div>
+  </div>
+
+  <!-- VISTA: FICHA -->
+  <div id="fichaCasoVista" style="display:none;"></div>
+
+  <!-- VISTA: EDITAR -->
+  <div id="editarCasoVista" style="display:none;"></div>
+</div>
 
 
 
@@ -1147,7 +1208,9 @@ document.querySelectorAll('#menuLateralDesplegable [data-seccion]').forEach(btn 
     if (sec === 'secCasos') {
       abrirCasosModo(modo || 'nuevo');
     }
-
+    if (sec === 'secCasosLista') {
+      abrirCasosListaModo(modo || 'activos');
+    }
 
 
     
@@ -1424,7 +1487,12 @@ async function verFichaCliente(id, mensajeOk) {
       }).join('');
     }
 
+       html += '<div class="grupo-form">Casos</div>' +
+            '<div id="casosDeClienteBox"><div class="msg-info" style="display:block;">Cargando casos...</div></div>' +
+            '<button type="button" class="btn-secundario" id="btnNuevoCasoDesdeCliente" style="width:auto; margin-top:12px;">+ Nuevo caso para este cliente</button>';
     cont.innerHTML = html;
+    document.getElementById('btnNuevoCasoDesdeCliente').onclick = function() { abrirNuevoCasoParaCliente(c); };
+    cargarCasosEnFicha(c.id);
     document.getElementById('btnVolverLista').onclick = function() { abrirClientesModo('lista'); };
   } catch (e) {
     cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
@@ -1640,11 +1708,15 @@ function mostrarExitoCaso(res) {
   el.innerHTML =
     '<div class="msg-info" style="display:block;">✅ ' + esc(res.mensaje) + '<br>Cliente: ' + esc(nombre) + '</div>' +
     '<div style="display:flex; gap:10px; flex-wrap:wrap;">' +
-      '<button type="button" class="btn-primario" id="btnOtroCaso" style="width:auto; padding:12px 20px;">+ Registrar otro caso</button>' +
+      '<button type="button" class="btn-primario" id="btnVerCasoNuevo" style="width:auto; padding:12px 20px;">Ver el caso</button>' +
+      '<button type="button" class="btn-secundario" id="btnOtroCaso" style="width:auto; margin-top:0;">+ Registrar otro caso</button>' +
       '<button type="button" class="btn-secundario" id="btnVerClienteCaso" style="width:auto; margin-top:0;">Ver ficha del cliente</button>' +
     '</div>';
   el.style.display = 'block';
 
+  document.getElementById('btnVerCasoNuevo').onclick = function() {
+    verFichaCaso(res.idCaso, '', { tipo: 'lista' });
+  };
   document.getElementById('btnOtroCaso').onclick = reiniciarNuevoCaso;
   document.getElementById('btnVerClienteCaso').onclick = function() {
     activarSeccionPanel('secClientes');
@@ -1673,6 +1745,430 @@ document.getElementById('casoParteCedula').addEventListener('input', function() 
 
 document.getElementById('btnGuardarCaso').addEventListener('click', guardarCasoForm);
 document.getElementById('btnCancelarCaso').addEventListener('click', reiniciarNuevoCaso);
+
+
+
+    // ==================== LISTA Y FICHA DE CASOS ====================
+const MATERIAS_UI = ['Penal', 'Tránsito', 'Civil', 'Familia', 'Administrativo', 'Notarial', 'Otros'];
+const ESTADOS_UI = ['En trámite', 'En espera de despacho', 'Con sentencia', 'Terminado', 'Cerrado', 'Archivado'];
+const ESTADOS_VISTA = {
+  activos: ['En trámite', 'En espera de despacho', 'Con sentencia', 'Terminado'],
+  cerrados: ['Cerrado', 'Archivado'],
+  todos: ESTADOS_UI
+};
+const TEXTOS_VISTA = {
+  activos: { titulo: 'Casos activos', sub: 'Casos en curso y terminados que aún faltan por cobrar.' },
+  cerrados: { titulo: 'Casos cerrados', sub: 'Casos terminados y cobrados, o archivados.' },
+  todos: { titulo: 'Buscar caso', sub: 'Busca en todos los casos, activos o cerrados.' }
+};
+
+let casosVistaActual = 'activos';
+let origenFichaCaso = { tipo: 'lista' };
+let casoFichaActual = null;
+let seqListaCasos = 0;
+let temporizadorBusquedaCaso = null;
+
+function dinero(n) { return '$' + Number(n).toFixed(2); }
+
+function pillEstado(estado) {
+  const i = ESTADOS_UI.indexOf(estado) + 1;
+  return '<span class="estado-pill est-' + (i || 5) + '">' + esc(estado) +
+    (estado === 'Terminado' ? ' · 💰 por cobrar' : '') + '</span>';
+}
+
+function construirFiltroEstado(vista) {
+  document.getElementById('filtroEstadoCaso').innerHTML =
+    '<option value="">Todos los estados</option>' +
+    ESTADOS_VISTA[vista].map(function(e) { return '<option value="' + esc(e) + '">' + esc(e) + '</option>'; }).join('');
+}
+
+function mostrarVistaCasos(vista) {
+  document.getElementById('vistaListaCasos').style.display = (vista === 'lista') ? 'block' : 'none';
+  document.getElementById('fichaCasoVista').style.display = (vista === 'ficha') ? 'block' : 'none';
+  document.getElementById('editarCasoVista').style.display = (vista === 'editar') ? 'block' : 'none';
+  document.getElementById('btnNuevoCasoDesdeLista').style.display = (vista === 'lista') ? 'inline-block' : 'none';
+
+  let titulo, sub;
+  if (vista === 'ficha') { titulo = 'Ficha del caso'; sub = ''; }
+  else if (vista === 'editar') { titulo = 'Editar caso'; sub = 'El cliente no se cambia; el estado se cambia desde la ficha.'; }
+  else { titulo = TEXTOS_VISTA[casosVistaActual].titulo; sub = TEXTOS_VISTA[casosVistaActual].sub; }
+  document.getElementById('clTitulo').textContent = titulo;
+  document.getElementById('clSubtitulo').textContent = sub;
+  window.scrollTo({ top: 0 });
+}
+
+function abrirCasosListaModo(vista) {
+  casosVistaActual = ESTADOS_VISTA[vista] ? vista : 'activos';
+  construirFiltroEstado(casosVistaActual);
+  document.getElementById('buscarCasoInput').value = '';
+  document.getElementById('filtroMateriaCaso').value = '';
+  mostrarVistaCasos('lista');
+  cargarCasos();
+}
+
+// ---------- Lista ----------
+function renderResumenCasos(r) {
+  const estados = ESTADOS_VISTA[casosVistaActual];
+  const sel = document.getElementById('filtroEstadoCaso').value;
+  const etqTotal = casosVistaActual === 'activos' ? 'Activos' : (casosVistaActual === 'cerrados' ? 'Cerrados' : 'Todos');
+
+  let html = '<div class="chip-resumen' + (sel === '' ? ' activo' : '') + '" data-estado="">' +
+    '<div class="num">' + r.total + '</div><div class="etq">' + etqTotal + '</div></div>';
+  estados.forEach(function(e) {
+    html += '<div class="chip-resumen' + (sel === e ? ' activo' : '') + '" data-estado="' + esc(e) + '">' +
+      '<div class="num">' + (r.porEstado[e] || 0) + '</div>' +
+      '<div class="etq">' + (e === 'Terminado' ? '💰 Terminados por cobrar' : esc(e)) + '</div></div>';
+  });
+  document.getElementById('resumenCasos').innerHTML = html;
+}
+
+function tarjetaCasoHTML(c) {
+  const linea = [c.materia, c.numeroProceso, c.juzgado].filter(Boolean).join(' · ');
+  const pie = [];
+  if (c.fechaIngreso) pie.push('Ingreso ' + c.fechaIngreso);
+  if (c.honorario !== '' && c.honorario !== null) pie.push('Honorario ' + dinero(c.honorario));
+  return '<div class="tarjeta-cli" data-idcaso="' + esc(c.id) + '">' +
+    '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+      '<strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+    '<div class="cli-sub">👤 ' + esc(c.clienteNombre) + '</div>' +
+    (linea ? '<div class="cli-sub">' + esc(linea) + '</div>' : '') +
+    '<div style="margin-top:8px;">' + pillEstado(c.estado) + '</div>' +
+    (pie.length ? '<div class="cli-sub">' + esc(pie.join(' · ')) + '</div>' : '') +
+  '</div>';
+}
+
+async function cargarCasos() {
+  const mi = ++seqListaCasos;
+  const cont = document.getElementById('listaCasosVista');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando casos...</div>';
+  try {
+    const res = await apiConSesion('listarCasos', [{
+      vista: casosVistaActual,
+      texto: document.getElementById('buscarCasoInput').value.trim(),
+      materia: document.getElementById('filtroMateriaCaso').value,
+      estado: document.getElementById('filtroEstadoCaso').value
+    }]);
+    if (mi !== seqListaCasos) return;
+    if (!res.success) {
+      cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      return;
+    }
+    renderResumenCasos(res.resumen);
+    if (!res.casos.length) {
+      cont.innerHTML = '<div class="msg-info" style="display:block;">No hay casos para mostrar con estos filtros.</div>';
+      return;
+    }
+    cont.innerHTML = res.casos.map(tarjetaCasoHTML).join('') +
+      (res.truncado ? '<div class="cli-sub">Mostrando los primeros 300. Usa el buscador para acotar.</div>' : '');
+  } catch (e) {
+    if (mi === seqListaCasos) {
+      cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+    }
+  }
+}
+
+// ---------- Ficha del caso ----------
+function volverDeFichaCaso() {
+  if (origenFichaCaso.tipo === 'cliente') {
+    activarSeccionPanel('secClientes');
+    verFichaCliente(origenFichaCaso.idCliente);
+  } else {
+    mostrarVistaCasos('lista');
+    cargarCasos();
+  }
+}
+
+async function verFichaCaso(idCaso, mensajeOk, origen) {
+  if (origen) origenFichaCaso = origen;
+  activarSeccionPanel('secCasosLista');
+  mostrarVistaCasos('ficha');
+
+  const cont = document.getElementById('fichaCasoVista');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando caso...</div>';
+  const volver = '<button type="button" class="btn-secundario" id="btnVolverDeCaso" style="width:auto; margin:0 0 14px;">← Volver</button>';
+
+  try {
+    const res = await apiConSesion('obtenerCaso', [idCaso]);
+    if (!res.success) {
+      cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      document.getElementById('btnVolverDeCaso').onclick = volverDeFichaCaso;
+      return;
+    }
+
+    const c = res.caso;
+    const cli = res.cliente || {};
+    casoFichaActual = c;
+    const wa = telefonoWa(cli.whatsapp || cli.telefono);
+    const tel = String(cli.telefono || '').replace(/[^\d+]/g, '');
+
+    let html = volver;
+    if (mensajeOk) html += '<div class="msg-info" style="display:block;">✅ ' + esc(mensajeOk) + '</div>';
+    html += '<div style="font-size:18px; font-weight:800;">' + esc(c.descripcion) + '</div>';
+    html += '<div class="subtitulo" style="text-align:left; margin:4px 0 10px;">Caso ' + esc(c.id) + ' · ' + esc(c.materia) + '</div>';
+    html += '<div style="margin-bottom:14px;">' + pillEstado(c.estado) + '</div>';
+
+    // Cambiar estado
+    html += '<div class="tarjeta-paso">' +
+      '<div class="campo" style="margin-bottom:10px;"><label for="selEstadoCaso">Cambiar estado</label>' +
+      '<select id="selEstadoCaso">' +
+        ESTADOS_UI.map(function(e) { return '<option' + (e === c.estado ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') +
+      '</select></div>' +
+      '<button type="button" class="btn-primario" id="btnCambiarEstadoCaso" style="width:auto; padding:10px 18px; font-size:13px;">Guardar estado</button>' +
+      '<div id="errorFichaCaso" class="msg-error" style="margin:10px 0 0;"></div>' +
+    '</div>';
+
+    // Cliente
+    html += '<div class="grupo-form">Cliente</div>';
+    html += '<div class="cliente-confirmado">' +
+      '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+        '<strong>' + esc(cli.nombre || '(cliente no encontrado)') + '</strong><span class="id-chip">' + esc(c.idCliente) + '</span></div>' +
+      (cli.identificacion ? '<div class="cli-sub">' + esc(cli.tipoId) + ' ' + esc(cli.identificacion) + (cli.telefono ? ' · ' + esc(cli.telefono) : '') + '</div>' : '') +
+    '</div>';
+    html += '<div style="margin-top:10px;">';
+    if (tel) html += '<a href="tel:' + esc(tel) + '" class="btn-secundario" style="display:inline-block; width:auto; margin:0 8px 8px 0; text-decoration:none;">📞 Llamar</a>';
+    if (wa) html += '<a href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener" class="btn-secundario" style="display:inline-block; width:auto; margin:0 8px 8px 0; text-decoration:none;">💬 WhatsApp</a>';
+    html += '<button type="button" class="btn-secundario" id="btnVerClienteDeCaso" style="width:auto; margin:0 0 8px;">👤 Ver ficha del cliente</button></div>';
+
+    // Datos
+    html += '<div class="grupo-form">Datos del caso</div>';
+    html += filaFicha('Materia', c.materia);
+    html += filaFicha('N° de proceso', c.numeroProceso);
+    html += filaFicha('Juzgado', c.juzgado);
+    html += filaFicha('Parte contraria', [c.parteNombre, c.parteCedula].filter(Boolean).join(' · '));
+    html += filaFicha('Fecha de ingreso', c.fechaIngreso);
+    html += filaFicha('Fecha de cierre', c.fechaCierre);
+    html += filaFicha('Observaciones', c.detalles);
+    html += filaFicha('Registrado', [c.fechaRegistro, c.registradoPor].filter(Boolean).join(' · '));
+
+    // Ámbito financiero
+    html += '<div class="caja-financiera" style="margin-top:16px;">' +
+      '<div style="font-size:13px; font-weight:800; margin-bottom:6px;">💰 Ámbito financiero</div>' +
+      filaFicha('Honorario pactado', c.honorario === '' ? 'Sin definir' : dinero(c.honorario)) +
+      filaFicha('Forma de pago', c.formaPago) +
+      filaFicha('Pagado / saldo', 'Se mostrará al activar Honorarios y Cobros') +
+    '</div>';
+
+    // Expediente (pestañas)
+    html += '<div class="grupo-form">Expediente</div><div class="tabs-caso">' +
+      ['Actuaciones', 'Agenda', 'Pagos', 'Documentos'].map(function(t, i) {
+        return '<button type="button" class="tab-caso' + (i === 0 ? ' activa' : '') + '" data-tab="' + t + '">' + t + '</button>';
+      }).join('') +
+    '</div><div class="msg-info" id="tabCasoContenido" style="display:block;">Aquí irá: Actuaciones del caso (módulo en construcción).</div>';
+
+    html += '<div style="margin-top:16px;"><button type="button" class="btn-secundario" id="btnEditarCaso" style="width:auto; margin-top:0;">✏️ Editar caso</button></div>';
+
+    cont.innerHTML = html;
+
+    document.getElementById('btnVolverDeCaso').onclick = volverDeFichaCaso;
+    document.getElementById('btnVerClienteDeCaso').onclick = function() {
+      activarSeccionPanel('secClientes');
+      verFichaCliente(c.idCliente);
+    };
+    document.getElementById('btnEditarCaso').onclick = mostrarEditarCaso;
+    document.getElementById('btnCambiarEstadoCaso').onclick = function() { cambiarEstadoCasoUI(c); };
+    cont.querySelectorAll('.tab-caso').forEach(function(b) {
+      b.onclick = function() {
+        cont.querySelectorAll('.tab-caso').forEach(function(x) { x.classList.remove('activa'); });
+        b.classList.add('activa');
+        document.getElementById('tabCasoContenido').textContent =
+          'Aquí irá: ' + b.getAttribute('data-tab') + ' del caso (módulo en construcción).';
+      };
+    });
+  } catch (e) {
+    cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+    document.getElementById('btnVolverDeCaso').onclick = volverDeFichaCaso;
+  }
+}
+
+async function cambiarEstadoCasoUI(c) {
+  const sel = document.getElementById('selEstadoCaso');
+  const err = document.getElementById('errorFichaCaso');
+  const btn = document.getElementById('btnCambiarEstadoCaso');
+  const nuevo = sel.value;
+  err.style.display = 'none';
+  if (nuevo === c.estado) return;
+
+  if ((nuevo === 'Cerrado' || nuevo === 'Archivado') &&
+      !confirm('¿Pasar este caso a "' + nuevo + '"? Saldrá de la lista de activos y podrás reabrirlo cuando quieras.')) {
+    sel.value = c.estado;
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    const res = await apiConSesion('cambiarEstadoCaso', [c.id, nuevo]);
+    if (!res.success) {
+      if (!res.sesionExpirada) {
+        err.textContent = res.mensaje || 'No se pudo cambiar el estado.';
+        err.style.display = 'block';
+      }
+      return;
+    }
+    verFichaCaso(c.id, res.mensaje);
+  } catch (e) {
+    err.textContent = e.message;
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar estado';
+  }
+}
+
+// ---------- Editar caso ----------
+function mostrarEditarCaso() {
+  const c = casoFichaActual;
+  if (!c) return;
+  const cont = document.getElementById('editarCasoVista');
+  const hoy = fechaHoyISO();
+  const opts = MATERIAS_UI.map(function(m) {
+    return '<option' + (m === c.materia ? ' selected' : '') + '>' + esc(m) + '</option>';
+  }).join('');
+
+  cont.innerHTML =
+    '<div class="fila-2">' +
+      '<div class="campo"><label for="edMateria">Materia *</label><select id="edMateria">' + opts + '</select></div>' +
+      '<div class="campo"><label for="edFecha">Fecha de ingreso</label><input type="date" id="edFecha" max="' + hoy + '" value="' + esc(c.fechaIngreso) + '"></div>' +
+    '</div>' +
+    '<div class="campo"><label for="edDescripcion">Descripción del caso *</label><input type="text" id="edDescripcion" value="' + esc(c.descripcion) + '"></div>' +
+    '<div class="campo"><label for="edProceso">N° de proceso</label><input type="text" id="edProceso" style="text-transform:uppercase;" value="' + esc(c.numeroProceso) + '"></div>' +
+    '<div class="campo"><label for="edJuzgado">Juzgado / unidad / fiscalía</label><input type="text" id="edJuzgado" value="' + esc(c.juzgado) + '"></div>' +
+    '<div class="fila-2">' +
+      '<div class="campo"><label for="edParteNombre">Parte contraria</label><input type="text" id="edParteNombre" style="text-transform:uppercase;" value="' + esc(c.parteNombre) + '"></div>' +
+      '<div class="campo"><label for="edParteCedula">Cédula de la parte contraria</label><input type="text" id="edParteCedula" value="' + esc(c.parteCedula) + '"></div>' +
+    '</div>' +
+    '<div class="campo"><label for="edDetalles">Observaciones / detalles</label><textarea id="edDetalles">' + esc(c.detalles) + '</textarea></div>' +
+    '<div class="caja-financiera">' +
+      '<div style="font-size:13px; font-weight:800; margin-bottom:12px;">💰 Ámbito financiero</div>' +
+      '<div class="fila-2">' +
+        '<div class="campo"><label for="edHonorario">Honorario pactado (US$)</label><input type="text" id="edHonorario" inputmode="decimal" value="' + esc(c.honorario === '' ? '' : c.honorario) + '"></div>' +
+        '<div class="campo"><label for="edFormaPago">Forma de pago acordada</label><input type="text" id="edFormaPago" value="' + esc(c.formaPago) + '"></div>' +
+      '</div>' +
+    '</div>' +
+    '<div id="errorEditarCaso" class="msg-error"></div>' +
+    '<div style="display:flex; gap:10px; flex-wrap:wrap;">' +
+      '<button type="button" id="btnGuardarEdicionCaso" class="btn-primario" style="width:auto; padding:12px 22px;">Guardar cambios</button>' +
+      '<button type="button" id="btnCancelarEdicionCaso" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button>' +
+    '</div>';
+
+  mostrarVistaCasos('editar');
+  document.getElementById('edHonorario').addEventListener('input', function() { this.value = this.value.replace(/[^\d.,]/g, ''); });
+  document.getElementById('btnGuardarEdicionCaso').onclick = guardarEdicionCaso;
+  document.getElementById('btnCancelarEdicionCaso').onclick = function() { mostrarVistaCasos('ficha'); };
+}
+
+async function guardarEdicionCaso() {
+  const c = casoFichaActual;
+  const btn = document.getElementById('btnGuardarEdicionCaso');
+  const err = document.getElementById('errorEditarCaso');
+  err.style.display = 'none';
+
+  function mostrarError(msg) {
+    err.textContent = msg;
+    err.style.display = 'block';
+    err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  const v = function(id) { return document.getElementById(id).value.trim(); };
+  const datos = {
+    materia: v('edMateria'),
+    descripcion: v('edDescripcion'),
+    numeroProceso: v('edProceso'),
+    juzgado: v('edJuzgado'),
+    parteContrariaNombre: v('edParteNombre'),
+    parteContrariaCedula: v('edParteCedula'),
+    fechaIngreso: v('edFecha'),
+    detalles: v('edDetalles'),
+    honorario: v('edHonorario'),
+    formaPago: v('edFormaPago')
+  };
+  if (!datos.materia) { mostrarError('Elige la materia del caso.'); return; }
+  if (!datos.descripcion) { mostrarError('Escribe la descripción del caso.'); return; }
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    const res = await apiConSesion('editarCaso', [c.id, datos]);
+    if (!res.success) {
+      if (!res.sesionExpirada) mostrarError(res.mensaje || 'No se pudo guardar.');
+      return;
+    }
+    verFichaCaso(c.id, res.mensaje);
+  } catch (e) {
+    mostrarError(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar cambios';
+  }
+}
+
+// ---------- Casos dentro de la ficha del cliente ----------
+async function cargarCasosEnFicha(idCliente) {
+  const box = document.getElementById('casosDeClienteBox');
+  if (!box) return;
+  try {
+    const res = await apiConSesion('listarCasosDeCliente', [idCliente]);
+    if (!res.success) {
+      box.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      return;
+    }
+    if (!res.casos.length) {
+      box.innerHTML = '<div class="msg-info" style="display:block;">Este cliente aún no tiene casos.</div>';
+      return;
+    }
+    box.innerHTML = res.casos.map(function(c) {
+      return '<div class="tarjeta-cli" data-idcaso="' + esc(c.id) + '">' +
+        '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+          '<strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+        '<div class="cli-sub">' + esc([c.materia, c.numeroProceso].filter(Boolean).join(' · ')) + '</div>' +
+        '<div style="margin-top:6px;">' + pillEstado(c.estado) + '</div>' +
+      '</div>';
+    }).join('');
+    box.onclick = function(e) {
+      const t = e.target.closest('.tarjeta-cli');
+      if (t) verFichaCaso(t.getAttribute('data-idcaso'), '', { tipo: 'cliente', idCliente: idCliente });
+    };
+  } catch (e) {
+    box.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// "+ Nuevo caso" desde la ficha del cliente: llega con el cliente ya elegido
+async function abrirNuevoCasoParaCliente(c) {
+  activarSeccionPanel('secCasos');
+  reiniciarNuevoCaso();
+  document.getElementById('buscarClienteCasoInput').value = c.identificacion;
+  await buscarClientesCaso();
+  const id = String(c.id);
+  if (clientesCasoCache[id]) seleccionarClienteCaso(id);
+}
+
+// ---------- Eventos ----------
+construirFiltroEstado('activos');
+
+document.getElementById('buscarCasoInput').addEventListener('input', function() {
+  clearTimeout(temporizadorBusquedaCaso);
+  temporizadorBusquedaCaso = setTimeout(cargarCasos, 350);
+});
+document.getElementById('filtroMateriaCaso').addEventListener('change', cargarCasos);
+document.getElementById('filtroEstadoCaso').addEventListener('change', cargarCasos);
+
+document.getElementById('resumenCasos').addEventListener('click', function(e) {
+  const chip = e.target.closest('.chip-resumen');
+  if (!chip) return;
+  document.getElementById('filtroEstadoCaso').value = chip.getAttribute('data-estado');
+  cargarCasos();
+});
+
+document.getElementById('listaCasosVista').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli');
+  if (t) verFichaCaso(t.getAttribute('data-idcaso'), '', { tipo: 'lista' });
+});
+
+document.getElementById('btnNuevoCasoDesdeLista').addEventListener('click', function() {
+  activarSeccionPanel('secCasos');
+  reiniciarNuevoCaso();
+});
   </script>
 </body>
 </html>
