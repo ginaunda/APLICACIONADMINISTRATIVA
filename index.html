@@ -288,39 +288,7 @@
       color: var(--oscuro-suave);
     }
 
-    /* ================= MODAL INSTALAR ================= */
-    #modalInstalar {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(44, 29, 24, 0.55);
-      z-index: 200;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
 
-    #modalInstalar.abierto {
-      display: flex;
-    }
-
-    .caja-modal {
-      background: var(--blanco);
-      border: 1.5px solid var(--dorado-claro);
-      border-radius: 20px;
-      max-width: 360px;
-      width: 100%;
-      padding: 24px 20px;
-      text-align: center;
-    }
-
-    .pasos-modal {
-      text-align: left;
-      font-size: 13px;
-      line-height: 1.8;
-      color: var(--oscuro);
-      margin: 14px 0 18px;
-    }
   </style>
 </head>
 <body>
@@ -361,7 +329,7 @@
         <button type="submit" class="btn-primario" id="btnLogin">Ingresar</button>
       </form>
 
-      <button type="button" class="btn-secundario" id="btnAbrirInstalar">📲 Instalar app en mi celular</button>
+      
 
       <div class="footer-copy">Kluge Law Department © 2026</div>
     </div>
@@ -395,7 +363,7 @@
   </section>
 
  <!-- BIENVENIDA RÁPIDA + PANEL PRINCIPAL -->
-  <section id="vistaPanel" class="vista-acceso" style="display:none; min-height:100vh; width:100%; padding:0; align-items:stretch; justify-content:flex-start; background:var(--beige-fondo);">
+<section id="vistaPanel" class="vista-acceso" style="min-height:100vh; width:100%; padding:0; align-items:stretch; justify-content:flex-start; background:var(--beige-fondo);">
 
     <!-- PANTALLA DE BIENVENIDA DE UNOS MILISEGUNDOS -->
     <div id="bienvenidaRapida" style="position:fixed; inset:0; z-index:150; background:linear-gradient(160deg, var(--blanco) 0%, var(--beige-suave) 100%); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; transition:opacity 0.35s ease;">
@@ -808,18 +776,7 @@
       mostrarVista('vistaLogin');
     });
 
-    // Modal instalar app en celular
-    document.getElementById('btnAbrirInstalar').addEventListener('click', function() {
-      const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-      document.getElementById('pasosInstalar').innerHTML = esIOS
-        ? '<div><b>1.</b> Toca el botón <b>Compartir</b> en Safari.</div><div><b>2.</b> Elige <b>Agregar a pantalla de inicio</b>.</div><div><b>3.</b> Toca <b>Agregar</b> para crear el ícono.</div>'
-        : '<div><b>1.</b> Toca los <b>tres puntos (⋮)</b> en el navegador.</div><div><b>2.</b> Elige <b>Agregar a pantalla de inicio</b> o <b>Instalar app</b>.</div><div><b>3.</b> Confirma para ver el ícono en tu celular.</div>';
-      document.getElementById('modalInstalar').classList.add('abierto');
-    });
-
-    document.getElementById('btnCerrarModalInstalar').addEventListener('click', function() {
-      document.getElementById('modalInstalar').classList.remove('abierto');
-    });
+ 
 
     // Registrar Service Worker
     if ('serviceWorker' in navigator) {
