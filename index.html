@@ -288,7 +288,19 @@
       color: var(--oscuro-suave);
     }
 
+.menu-btn {
+  display: block; width: 100%; text-align: left;
+  padding: 11px 13px; margin-bottom: 6px;
+  border: 1.5px solid var(--dorado); border-radius: 12px;
+  background: var(--beige-fondo); color: var(--oscuro);
+  font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.menu-grupo { background: var(--oscuro); color: var(--dorado-claro); }
+.menu-sub { display: none; padding-left: 10px; margin-bottom: 8px; }
+.menu-sub .menu-btn { padding: 9px 12px; font-size: 12.5px; font-weight: 600; }
 
+
+    
   </style>
 </head>
 <body>
@@ -398,22 +410,74 @@
       <!-- FONDO OSCURO SUAVE AL ABRIR EL MENÚ (TOCANDO AQUÍ SE CIERRA) -->
       <div id="backdropMenuLateral" style="display:none; position:fixed; inset:58px 0 0 0; background:rgba(44,29,24,0.35); z-index:45;"></div>
 
+
+
+
+      
       <!-- MENÚ LATERAL DESPLEGABLE IZQUIERDO -->
       <aside id="menuLateralDesplegable" style="display:none; position:fixed; top:58px; left:0; bottom:0; width:260px; max-width:82vw; background:var(--blanco); border-right:1.5px solid var(--borde); box-shadow:12px 0 32px rgba(44,29,24,0.14); z-index:50; padding:18px 14px; overflow-y:auto; text-align:left;">
-        <div style="font-size:11px; font-weight:800; color:var(--dorado); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; padding:0 6px;">Menú principal</div>
+  <div style="font-size:11px; font-weight:800; color:var(--dorado); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; padding:0 6px;">Menú principal</div>
 
-        <button type="button" class="btn-secundario" data-seccion="secInicio" style="margin-top:0; margin-bottom:8px; text-align:left;">🏠 Inicio</button>
+  <button class="menu-btn" data-seccion="secInicio">🏠 Inicio</button>
 
-        <button type="button" id="btnGrupoClientes" class="btn-secundario" style="margin-top:0; margin-bottom:6px; text-align:left; background:var(--oscuro); color:var(--dorado-claro);">👥 Clientes ▾</button>
-        <div id="subMenuClientes" style="display:block; padding-left:10px; margin-bottom:10px;">
-          <button type="button" class="btn-secundario" data-seccion="secClientes" data-modo="lista" style="margin-top:0; margin-bottom:6px; text-align:left; padding:9px 12px;">• Ver y buscar clientes</button>
-          <button type="button" class="btn-secundario" data-seccion="secClientes" data-modo="nuevo" style="margin-top:0; margin-bottom:6px; text-align:left; padding:9px 12px;">• Nuevo cliente</button>
-        </div>
+  <button class="menu-btn menu-grupo" data-sub="subClientes">👥 Clientes ▾</button>
+  <div id="subClientes" class="menu-sub">
+    <button class="menu-btn" data-seccion="secClientes" data-modo="lista">• Ver y buscar clientes</button>
+    <button class="menu-btn" data-seccion="secClientes" data-modo="nuevo">• Nuevo cliente</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Clientes · Lista de conflictos">• Conflictos</button>
+  </div>
 
-        <button type="button" class="btn-secundario" data-seccion="secIngresos" style="margin-top:0; margin-bottom:8px; text-align:left;">💼 Ingresos y Gastos</button>
-        <button type="button" class="btn-secundario" data-seccion="secCuenta" style="margin-top:0; margin-bottom:8px; text-align:left;">🔐 Mi Cuenta</button>
-      </aside>
+  <button class="menu-btn menu-grupo" data-sub="subCasos">⚖️ Casos ▾</button>
+  <div id="subCasos" class="menu-sub">
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Casos · Nuevo caso">• Nuevo caso</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Casos · Casos activos">• Casos activos</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Casos · Cerrados / archivados">• Cerrados / archivados</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Casos · Buscar caso">• Buscar caso</button>
+  </div>
 
+  <button class="menu-btn menu-grupo" data-sub="subAgenda">📅 Agenda ▾</button>
+  <div id="subAgenda" class="menu-sub">
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Agenda · Audiencias">• Audiencias</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Agenda · Plazos y términos">• Plazos y términos</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Agenda · Reuniones">• Reuniones</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Agenda · Calendario general">• Calendario</button>
+  </div>
+
+  <button class="menu-btn menu-grupo" data-sub="subActuaciones">📝 Actuaciones ▾</button>
+  <div id="subActuaciones" class="menu-sub">
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Actuaciones · Nueva actuación">• Nueva actuación</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Actuaciones · Historial por caso">• Historial por caso</button>
+  </div>
+
+  <button class="menu-btn menu-grupo" data-sub="subDocumentos">📁 Documentos ▾</button>
+  <div id="subDocumentos" class="menu-sub">
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Documentos · Subir documento">• Subir documento</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Documentos · Modelos y plantillas">• Modelos / plantillas</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Documentos · Poderes y contratos firmados">• Poderes y contratos</button>
+  </div>
+
+  <button class="menu-btn menu-grupo" data-sub="subHonorarios">💼 Honorarios y Cobros ▾</button>
+  <div id="subHonorarios" class="menu-sub">
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Honorarios · Contrato de honorarios">• Contrato de honorarios</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Honorarios · Pagos recibidos">• Pagos recibidos</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Honorarios · Pendientes por cobrar">• Pendientes por cobrar</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Honorarios · Recibos">• Recibos</button>
+  </div>
+
+  <button class="menu-btn menu-grupo" data-sub="subGastos">🧾 Gastos ▾</button>
+  <div id="subGastos" class="menu-sub">
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Gastos · Gasto de un caso">• Gasto del caso</button>
+    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Gastos · Gasto del despacho">• Gasto del despacho</button>
+  </div>
+
+  <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Reportes">📊 Reportes</button>
+  <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Ajustes (usuarios, materias, juzgados)">⚙️ Ajustes</button>
+  <button class="menu-btn" data-seccion="secCuenta">🔐 Mi Cuenta</button>
+</aside>
+
+
+
+      
       <!-- ÁREA PRINCIPAL LIMPIA -->
       <main id="areaPrincipalPanel" style="flex:1; padding:20px 16px 36px; max-width:960px; width:100%; margin:0 auto; text-align:left;">
 
@@ -470,6 +534,12 @@
           <div class="subtitulo" style="text-align:left; margin-bottom:14px;">Gestión de sesión y contraseña de la socia.</div>
           <button type="button" id="btnIrCambioPassDesdeCuenta" class="btn-primario" style="width:auto; padding:11px 18px;">Cambiar mi contraseña</button>
         </div>
+
+
+        <div id="secPlaceholder" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+  <div class="titulo-principal" id="phTitulo" style="text-align:left;"></div>
+  <div class="msg-info" id="phTexto" style="display:block; margin-top:14px; margin-bottom:0;"></div>
+</div>
 
       </main>
     </div>
@@ -613,7 +683,7 @@
           return;
         }
         alert('Contraseña actualizada correctamente.');
-        mostrarVista('vistaAccesoCorrecto');
+        mostrarVista('vistaLogin');
       } catch (err) {
         errDiv.textContent = err.message;
         errDiv.style.display = 'block';
@@ -766,15 +836,7 @@
       };
     }
 
-    // Cerrar sesión
-    document.getElementById('btnCerrarSesion').addEventListener('click', async function() {
-      if (tokenActual) {
-        try { await llamarApi('cerrarSesion', [tokenActual]); } catch (e) {}
-        tokenActual = null;
-      }
-      document.getElementById('passLogin').value = '';
-      mostrarVista('vistaLogin');
-    });
+   
 
  
 
@@ -812,16 +874,32 @@ document.getElementById('btnToggleMenuLateral').addEventListener('click', functi
 
 document.getElementById('backdropMenuLateral').addEventListener('click', cerrarMenuLateral);
 
-document.getElementById('btnGrupoClientes').addEventListener('click', function() {
-  const sub = document.getElementById('subMenuClientes');
-  sub.style.display = sub.style.display === 'none' ? 'block' : 'none';
+
+
+// Submenús: solo uno abierto a la vez
+document.querySelectorAll('#menuLateralDesplegable .menu-grupo').forEach(btn => {
+  btn.addEventListener('click', function() {
+    const sub = document.getElementById(this.getAttribute('data-sub'));
+    const estabaAbierto = sub.style.display === 'block';
+    document.querySelectorAll('#menuLateralDesplegable .menu-sub').forEach(s => s.style.display = 'none');
+    if (!estabaAbierto) sub.style.display = 'block';
+  });
 });
 
+// Botones que abren pantalla: cierran el menú
 document.querySelectorAll('#menuLateralDesplegable [data-seccion]').forEach(btn => {
   btn.addEventListener('click', function() {
-    const sec = this.getAttribute('data-seccion');
-    const modo = this.getAttribute('data-modo');
+    const sec = this.dataset.seccion;
+    const modo = this.dataset.modo;
+    const titulo = this.dataset.titulo;
+
+    if (sec === 'secPlaceholder') {
+      document.getElementById('phTitulo').textContent = titulo;
+      document.getElementById('phTexto').textContent = 'Aquí irá: ' + titulo + ' (módulo en construcción).';
+    }
+
     activarSeccionPanel(sec);
+
     if (sec === 'secClientes') {
       document.getElementById('bloqueNuevoCliente').style.display = (modo === 'nuevo') ? 'block' : 'none';
     }
