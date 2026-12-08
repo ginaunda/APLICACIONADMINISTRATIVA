@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Kluge - Law Department</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="https://i.ibb.co/d0zqXfst/Gemini-Generated-Image-vuraptvuraptvura.jpg">
+  <link rel="icon" type="image/jpeg" href="https://i.ibb.co/d0zqXfst/Gemini-Generated-Image-vuraptvuraptvura.jpg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Kluge Law">
+  <meta name="theme-color" content="#2c1d18">
+
+  <style>
+    :root {
+      --beige-fondo: #f7f3eb;
+      --beige-suave: #efe8da;
+      --blanco: #ffffff;
+      --oscuro: #2c1d18;
+      --oscuro-suave: #5a463e;
+      --dorado: #b88b3a;
+      --dorado-claro: #e7cf9b;
+      --borde: #e3d9c6;
+      --error-bg: #fdeceb;
+      --error-txt: #a93226;
+      --info-bg: #f6efe0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--beige-fondo);
+      color: var(--oscuro);
+      min-height: 100vh;
+    }
+
+    /* ================= SPLASH ================= */
+    #pantallaSplash {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(160deg, var(--blanco) 0%, var(--beige-suave) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 24px;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    #pantallaSplash.oculto {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .marco-splash {
+      background: var(--blanco);
+      border: 1.5px solid var(--dorado-claro);
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: 0 18px 45px rgba(44, 29, 24, 0.10);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      max-width: 340px;
+      width: 100%;
+    }
+
+    .marco-splash img {
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 18px;
+      border: 1.5px solid var(--dorado-claro);
+      margin-bottom: 16px;
+    }
+
+    .titulo-splash {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--oscuro);
+      letter-spacing: 0.8px;
+    }
+
+    .subtitulo-splash {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--dorado);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-top: 4px;
+    }
+
+    .spinner-splash {
+      margin-top: 22px;
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--beige-suave);
+      border-top-color: var(--dorado);
+      border-radius: 50%;
+      animation: girar 0.9s linear infinite;
+    }
+
+    @keyframes girar {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ================= TARJETAS / PANTALLAS ================= */
+    .vista-acceso {
+      min-height: 100vh;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(180deg, var(--blanco) 0%, var(--beige-fondo) 100%);
+    }
+
+    .vista-acceso.activa {
+      display: flex;
+    }
+
+    .tarjeta {
+      width: 100%;
+      max-width: 390px;
+      background: var(--blanco);
+      border: 1.5px solid var(--borde);
+      border-radius: 22px;
+      padding: 32px 26px 26px;
+      box-shadow: 0 18px 45px rgba(44, 29, 24, 0.09);
+      text-align: center;
+    }
+
+    .tarjeta img.logo-tarjeta {
+      width: 78px;
+      height: 78px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 1.5px solid var(--dorado-claro);
+      margin-bottom: 12px;
+    }
+
+    .titulo-principal {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--oscuro);
+      letter-spacing: 0.6px;
+    }
+
+    .subtitulo {
+      font-size: 13px;
+      color: var(--oscuro-suave);
+      margin-top: 4px;
+      margin-bottom: 22px;
+      line-height: 1.45;
+    }
+
+    .campo {
+      text-align: left;
+      margin-bottom: 15px;
+    }
+
+    .campo label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--oscuro);
+      margin-bottom: 6px;
+    }
+
+    .campo input {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1.5px solid var(--borde);
+      border-radius: 12px;
+      font-size: 15px;
+      color: var(--oscuro);
+      background: var(--beige-fondo);
+      outline: none;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .campo input:focus {
+      border-color: var(--dorado);
+      background: var(--blanco);
+    }
+
+    .fila-pass {
+      position: relative;
+    }
+
+    .toggle-ojo {
+      position: absolute;
+      right: 13px;
+      top: 38px;
+      cursor: pointer;
+      font-size: 16px;
+      user-select: none;
+    }
+
+    .link-accion {
+      display: block;
+      text-align: right;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--dorado);
+      margin: -4px 0 20px;
+      cursor: pointer;
+    }
+
+    .link-centrado {
+      display: block;
+      text-align: center;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--oscuro-suave);
+      margin-top: 14px;
+      cursor: pointer;
+    }
+
+    .btn-primario {
+      width: 100%;
+      padding: 13.5px;
+      border: 1px solid var(--dorado);
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--oscuro) 0%, #442e26 100%);
+      color: var(--dorado-claro);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.2s;
+    }
+
+    .btn-primario:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    .btn-secundario {
+      margin-top: 14px;
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--dorado);
+      border-radius: 12px;
+      background: var(--beige-fondo);
+      color: var(--oscuro);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .msg-error {
+      background: var(--error-bg);
+      color: var(--error-txt);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      display: none;
+      text-align: left;
+    }
+
+    .msg-info {
+      background: var(--info-bg);
+      border: 1px solid var(--dorado-claro);
+      color: var(--oscuro);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      display: none;
+      text-align: left;
+    }
+
+    .footer-copy {
+      margin-top: 22px;
+      font-size: 11px;
+      color: var(--oscuro-suave);
+    }
+
+    /* ================= MODAL INSTALAR ================= */
+    #modalInstalar {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(44, 29, 24, 0.55);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #modalInstalar.abierto {
+      display: flex;
+    }
+
+    .caja-modal {
+      background: var(--blanco);
+      border: 1.5px solid var(--dorado-claro);
+      border-radius: 20px;
+      max-width: 360px;
+      width: 100%;
+      padding: 24px 20px;
+      text-align: center;
+    }
+
+    .pasos-modal {
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.8;
+      color: var(--oscuro);
+      margin: 14px 0 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SPLASH -->
+  <div id="pantallaSplash">
+    <div class="marco-splash">
+      <img src="https://i.ibb.co/d0zqXfst/Gemini-Generated-Image-vuraptvuraptvura.jpg" alt="Logo Kluge Law Department">
+      <div class="titulo-splash">KLUGE</div>
+      <div class="subtitulo-splash">Law Department</div>
+      <div class="spinner-splash"></div>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <section id="vistaLogin" class="vista-acceso">
+    <div class="tarjeta">
+      <img class="logo-tarjeta" src="https://i.ibb.co/d0zqXfst/Gemini-Generated-Image-vuraptvuraptvura.jpg" alt="Logo Kluge">
+      <div class="titulo-principal">KLUGE LAW DEPARTMENT</div>
+      <div class="subtitulo">Acceso de Socios</div>
+
+      <div id="errorLogin" class="msg-error"></div>
+
+      <form id="formLogin">
+        <div class="campo">
+          <label for="correoLogin">Correo electrónico</label>
+          <input type="email" id="correoLogin" placeholder="tucorreo@ejemplo.com" autocomplete="username" required>
+        </div>
+
+        <div class="campo fila-pass">
+          <label for="passLogin">Contraseña</label>
+          <input type="password" id="passLogin" placeholder="••••••••" autocomplete="current-password" required>
+          <span class="toggle-ojo" id="btnOjo">👁️</span>
+        </div>
+
+        <span class="link-accion" id="irRecuperar">¿Olvidaste tu contraseña?</span>
+
+        <button type="submit" class="btn-primario" id="btnLogin">Ingresar</button>
+      </form>
+
+      <button type="button" class="btn-secundario" id="btnAbrirInstalar">📲 Instalar app en mi celular</button>
+
+      <div class="footer-copy">Kluge Law Department © 2026</div>
+    </div>
+  </section>
+
+  <!-- CAMBIO OBLIGATORIO DE CONTRASEÑA -->
+  <section id="vistaCambioPass" class="vista-acceso">
+    <div class="tarjeta">
+      <div class="titulo-principal">Actualiza tu contraseña</div>
+      <div class="subtitulo">Por seguridad, establece tu nueva contraseña antes de continuar.</div>
+
+      <div id="errorCambio" class="msg-error"></div>
+
+      <form id="formCambioPass">
+        <div class="campo">
+          <label for="nuevaPass1">Nueva contraseña (mín. 6 caracteres)</label>
+          <input type="password" id="nuevaPass1" required>
+        </div>
+        <div class="campo">
+          <label for="nuevaPass2">Confirmar nueva contraseña</label>
+          <input type="password" id="nuevaPass2" required>
+        </div>
+        <button type="submit" class="btn-primario" id="btnGuardarCambio">Guardar contraseña</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- RECUPERAR CONTRASEÑA -->
+  <section id="vistaRecuperar" class="vista-acceso">
+    <div class="tarjeta" id="contenedorRecuperar"></div>
+  </section>
+
+  <!-- BIENVENIDA PREVIA (HASTA ARMAR EL PANEL INTERNO) -->
+  <section id="vistaAccesoCorrecto" class="vista-acceso">
+    <div class="tarjeta">
+      <img class="logo-tarjeta" src="https://i.ibb.co/d0zqXfst/Gemini-Generated-Image-vuraptvuraptvura.jpg" alt="Logo Kluge">
+      <div class="titulo-principal" id="saludoUsuario">¡Bienvenida!</div>
+      <div class="subtitulo">Tu acceso fue verificado correctamente. En el siguiente paso construimos el panel interno de la firma.</div>
+      <button type="button" class="btn-primario" id="btnCerrarSesion">Cerrar sesión</button>
+    </div>
+  </section>
+
+  <!-- MODAL INSTRUCCIONES INSTALAR -->
+  <div id="modalInstalar">
+    <div class="caja-modal">
+      <div class="titulo-principal">Instalar en tu celular</div>
+      <div id="pasosInstalar" class="pasos-modal"></div>
+      <button type="button" class="btn-primario" id="btnCerrarModalInstalar">Cerrar</button>
+    </div>
+  </div>
+
+  <script>
+    // PEGA AQUÍ LA URL DE TU APLICACIÓN WEB DE APPS SCRIPT (termina en /exec)
+    const URL_API_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxmZasj2wxKoiPOPyId1JXpMPUE30hgMnn7BEkkc65expkqJRB07DY7xcQNK4rhGsNH/exec';
+    let tokenActual = null;
+    let correoRecuperacion = '';
+
+    // Splash -> Login
+    setTimeout(() => {
+      document.getElementById('pantallaSplash').classList.add('oculto');
+      mostrarVista('vistaLogin');
+    }, 1800);
+
+    function mostrarVista(idVista) {
+      document.querySelectorAll('.vista-acceso').forEach(el => el.classList.remove('activa'));
+      const destino = document.getElementById(idVista);
+      if (destino) destino.classList.add('activa');
+    }
+
+    async function llamarApi(action, params = []) {
+      if (!URL_API_APPS_SCRIPT || URL_API_APPS_SCRIPT.includes('PEGA_AQUI')) {
+        throw new Error('Falta configurar URL_API_APPS_SCRIPT en index.html');
+      }
+
+      const resp = await fetch(URL_API_APPS_SCRIPT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, params })
+      });
+
+      if (!resp.ok) {
+        throw new Error('Error de red al conectar con el servidor');
+      }
+
+      return await resp.json();
+    }
+
+    // Mostrar / ocultar contraseña
+    document.getElementById('btnOjo').addEventListener('click', function() {
+      const input = document.getElementById('passLogin');
+      const esClave = input.type === 'password';
+      input.type = esClave ? 'text' : 'password';
+      this.textContent = esClave ? '🙈' : '👁️';
+    });
+
+    // Login
+    document.getElementById('formLogin').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnLogin');
+      const errDiv = document.getElementById('errorLogin');
+      errDiv.style.display = 'none';
+
+      const correo = document.getElementById('correoLogin').value.trim();
+      const password = document.getElementById('passLogin').value;
+
+      if (!correo || password.length < 6) {
+        errDiv.textContent = 'Ingresa un correo válido y una contraseña de al menos 6 caracteres.';
+        errDiv.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Ingresando...';
+
+      try {
+        const res = await llamarApi('loginSocio', [correo, password]);
+        if (!res.success) {
+          errDiv.textContent = res.mensaje || 'No se pudo iniciar sesión.';
+          errDiv.style.display = 'block';
+          return;
+        }
+
+        tokenActual = res.token;
+        if (res.debeCambiarPassword) {
+          mostrarVista('vistaCambioPass');
+        } else {
+          document.getElementById('saludoUsuario').textContent = '¡Hola, ' + (res.nombre || 'Socia') + '!';
+          mostrarVista('vistaAccesoCorrecto');
+        }
+      } catch (err) {
+        errDiv.textContent = err.message;
+        errDiv.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ingresar';
+      }
+    });
+
+    // Cambio obligatorio de contraseña
+    document.getElementById('formCambioPass').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnGuardarCambio');
+      const errDiv = document.getElementById('errorCambio');
+      errDiv.style.display = 'none';
+
+      const p1 = document.getElementById('nuevaPass1').value;
+      const p2 = document.getElementById('nuevaPass2').value;
+
+      if (p1.length < 6) {
+        errDiv.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+        errDiv.style.display = 'block';
+        return;
+      }
+      if (p1 !== p2) {
+        errDiv.textContent = 'Las contraseñas no coinciden.';
+        errDiv.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      try {
+        const res = await llamarApi('cambiarPasswordSocio', [tokenActual, p1]);
+        if (!res.success) {
+          errDiv.textContent = res.mensaje || 'No se pudo actualizar.';
+          errDiv.style.display = 'block';
+          return;
+        }
+        alert('Contraseña actualizada correctamente.');
+        mostrarVista('vistaAccesoCorrecto');
+      } catch (err) {
+        errDiv.textContent = err.message;
+        errDiv.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Guardar contraseña';
+      }
+    });
+
+    // Recuperación de contraseña (flujo por pasos)
+    document.getElementById('irRecuperar').addEventListener('click', function() {
+      mostrarVista('vistaRecuperar');
+      renderPaso1Correo();
+    });
+
+    function renderPaso1Correo() {
+      const cont = document.getElementById('contenedorRecuperar');
+      cont.innerHTML =
+        '<div class="titulo-principal">Recuperar contraseña</div>' +
+        '<div class="subtitulo">Ingresa el correo registrado de tu cuenta.</div>' +
+        '<div id="errRec1" class="msg-error"></div>' +
+        '<div class="campo"><label>Correo electrónico</label><input type="email" id="recCorreo" placeholder="tucorreo@ejemplo.com"></div>' +
+        '<button type="button" class="btn-primario" id="btnRec1">Continuar</button>' +
+        '<span class="link-centrado" id="volverLogin1">← Volver al inicio de sesión</span>';
+
+      document.getElementById('volverLogin1').onclick = () => mostrarVista('vistaLogin');
+      document.getElementById('btnRec1').onclick = async function() {
+        const correo = document.getElementById('recCorreo').value.trim();
+        const err = document.getElementById('errRec1');
+        err.style.display = 'none';
+        const res = await llamarApi('iniciarRecuperacionPaso1', [correo]);
+        if (!res.success) {
+          err.textContent = res.mensaje;
+          err.style.display = 'block';
+          return;
+        }
+        correoRecuperacion = correo;
+        renderPaso2Nombre();
+      };
+    }
+
+    function renderPaso2Nombre() {
+      const cont = document.getElementById('contenedorRecuperar');
+      cont.innerHTML =
+        '<div class="titulo-principal">Verifica tu identidad</div>' +
+        '<div class="subtitulo">Escribe tu primer nombre tal como figura en el registro.</div>' +
+        '<div id="errRec2" class="msg-error"></div>' +
+        '<div class="campo"><label>Primer nombre</label><input type="text" id="recNombre" style="text-transform:uppercase;"></div>' +
+        '<button type="button" class="btn-primario" id="btnRec2">Enviar código</button>' +
+        '<span class="link-centrado" id="atrasRec2">← Atrás</span>';
+
+      document.getElementById('atrasRec2').onclick = renderPaso1Correo;
+      document.getElementById('btnRec2').onclick = async function() {
+        const btn = this;
+        const nombre = document.getElementById('recNombre').value.trim().toUpperCase();
+        const err = document.getElementById('errRec2');
+        err.style.display = 'none';
+        if (!nombre) {
+          err.textContent = 'Ingresa tu primer nombre.';
+          err.style.display = 'block';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Enviando...';
+        try {
+          const res = await llamarApi('verificarNombreYEnviarCodigo', [correoRecuperacion, nombre]);
+          if (!res.success) {
+            err.textContent = res.mensaje;
+            err.style.display = 'block';
+            return;
+          }
+          renderPaso3Codigo(res.mensaje);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Enviar código';
+        }
+      };
+    }
+
+    function renderPaso3Codigo(mensajeInfo) {
+      const cont = document.getElementById('contenedorRecuperar');
+      cont.innerHTML =
+        '<div class="titulo-principal">Código de verificación</div>' +
+        '<div class="msg-info" style="display:block;">' + mensajeInfo + '</div>' +
+        '<div id="errRec3" class="msg-error"></div>' +
+        '<div class="campo"><label>Código de 4 dígitos</label><input type="text" id="recCodigo" maxlength="4" placeholder="0000" style="text-align:center;letter-spacing:6px;font-size:19px;"></div>' +
+        '<button type="button" class="btn-primario" id="btnRec3">Verificar código</button>' +
+        '<span class="link-centrado" id="atrasRec3">← Atrás</span>';
+
+      document.getElementById('atrasRec3').onclick = renderPaso2Nombre;
+      document.getElementById('btnRec3').onclick = async function() {
+        const btn = this;
+        const codigo = document.getElementById('recCodigo').value.trim();
+        const err = document.getElementById('errRec3');
+        err.style.display = 'none';
+        btn.disabled = true;
+        btn.textContent = 'Verificando...';
+        try {
+          const res = await llamarApi('verificarCodigoRecuperacion', [correoRecuperacion, codigo]);
+          if (!res.success) {
+            err.textContent = res.mensaje;
+            err.style.display = 'block';
+            return;
+          }
+          renderPaso4NuevaPass(codigo);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Verificar código';
+        }
+      };
+    }
+
+    function renderPaso4NuevaPass(codigo) {
+      const cont = document.getElementById('contenedorRecuperar');
+      cont.innerHTML =
+        '<div class="titulo-principal">Nueva contraseña</div>' +
+        '<div id="errRec4" class="msg-error"></div>' +
+        '<div class="campo"><label>Nueva contraseña</label><input type="password" id="recPass1"></div>' +
+        '<div class="campo"><label>Confirmar contraseña</label><input type="password" id="recPass2"></div>' +
+        '<button type="button" class="btn-primario" id="btnRec4">Guardar contraseña</button>';
+
+      document.getElementById('btnRec4').onclick = async function() {
+        const btn = this;
+        const p1 = document.getElementById('recPass1').value;
+        const p2 = document.getElementById('recPass2').value;
+        const err = document.getElementById('errRec4');
+        err.style.display = 'none';
+
+        if (p1.length < 6 || p1 !== p2) {
+          err.textContent = 'Verifica que tengan al menos 6 caracteres y coincidan.';
+          err.style.display = 'block';
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Guardando...';
+        try {
+          const res = await llamarApi('aplicarNuevaPasswordRecuperacion', [correoRecuperacion, codigo, p1]);
+          if (!res.success) {
+            err.textContent = res.mensaje;
+            err.style.display = 'block';
+            return;
+          }
+          alert('Contraseña actualizada. Ahora puedes iniciar sesión.');
+          mostrarVista('vistaLogin');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Guardar contraseña';
+        }
+      };
+    }
+
+    // Cerrar sesión
+    document.getElementById('btnCerrarSesion').addEventListener('click', async function() {
+      if (tokenActual) {
+        try { await llamarApi('cerrarSesion', [tokenActual]); } catch (e) {}
+        tokenActual = null;
+      }
+      document.getElementById('passLogin').value = '';
+      mostrarVista('vistaLogin');
+    });
+
+    // Modal instalar app en celular
+    document.getElementById('btnAbrirInstalar').addEventListener('click', function() {
+      const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      document.getElementById('pasosInstalar').innerHTML = esIOS
+        ? '<div><b>1.</b> Toca el botón <b>Compartir</b> en Safari.</div><div><b>2.</b> Elige <b>Agregar a pantalla de inicio</b>.</div><div><b>3.</b> Toca <b>Agregar</b> para crear el ícono.</div>'
+        : '<div><b>1.</b> Toca los <b>tres puntos (⋮)</b> en el navegador.</div><div><b>2.</b> Elige <b>Agregar a pantalla de inicio</b> o <b>Instalar app</b>.</div><div><b>3.</b> Confirma para ver el ícono en tu celular.</div>';
+      document.getElementById('modalInstalar').classList.add('abierto');
+    });
+
+    document.getElementById('btnCerrarModalInstalar').addEventListener('click', function() {
+      document.getElementById('modalInstalar').classList.remove('abierto');
+    });
+
+    // Registrar Service Worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>
