@@ -431,23 +431,25 @@
       if (destino) destino.classList.add('activa');
     }
 
-    async function llamarApi(action, params = []) {
-      if (!URL_API_APPS_SCRIPT || URL_API_APPS_SCRIPT.includes('PEGA_AQUI')) {
-        throw new Error('Falta configurar URL_API_APPS_SCRIPT en index.html');
-      }
+  async function llamarApi(action, params = []) {
+  if (!URL_API_APPS_SCRIPT || URL_API_APPS_SCRIPT.includes('PEGA_AQUI')) {
+    throw new Error('Falta configurar URL_API_APPS_SCRIPT en index.html');
+  }
 
-      const resp = await fetch(URL_API_APPS_SCRIPT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action, params })
-      });
+  const formData = new URLSearchParams();
+  formData.append('payload', JSON.stringify({ action, params }));
 
-      if (!resp.ok) {
-        throw new Error('Error de red al conectar con el servidor');
-      }
+  const resp = await fetch(URL_API_APPS_SCRIPT, {
+    method: 'POST',
+    body: formData
+  });
 
-      return await resp.json();
-    }
+  if (!resp.ok) {
+    throw new Error('Error de red al conectar con el servidor (' + resp.status + ')');
+  }
+
+  return await resp.json();
+}
 
     // Mostrar / ocultar contraseña
     document.getElementById('btnOjo').addEventListener('click', function() {
