@@ -396,6 +396,49 @@
   background: var(--beige-fondo); color: var(--oscuro); font-size: 12.5px; font-weight: 700; cursor: pointer;
 }
 .tab-caso.activa { background: var(--oscuro); color: var(--dorado-claro); border-color: var(--oscuro); }
+
+
+    /* ---- Calendario ---- */
+.cal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.cal-titulo { flex: 1; text-align: center; font-size: 16px; font-weight: 800; text-transform: capitalize; }
+.cal-btn {
+  border: 1.5px solid var(--borde); background: var(--beige-fondo); border-radius: 10px;
+  padding: 8px 14px; font-size: 15px; font-weight: 800; cursor: pointer; color: var(--oscuro);
+}
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-dow { text-align: center; font-size: 11px; font-weight: 800; color: var(--oscuro-suave); padding: 4px 0; }
+.cal-dia {
+  min-height: 54px; border: 1px solid var(--borde); border-radius: 10px; padding: 4px 2px 3px;
+  background: var(--blanco); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.cal-dia.vacio { border: none; background: transparent; cursor: default; }
+.cal-dia .num { font-size: 13px; font-weight: 700; }
+.cal-dia.tiene { background: var(--info-bg); }
+.cal-dia.alerta { background: #fdeceb; border-color: #e8b4ae; }
+.cal-dia.hoy { border: 2px solid var(--dorado); }
+.cal-dia.sel { box-shadow: 0 0 0 2px var(--oscuro); }
+.cal-puntos { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.cal-punto { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.cal-mas { font-size: 9px; font-weight: 800; color: var(--oscuro-suave); }
+.pt-aud { background: #2f6fd0; }
+.pt-reu { background: #2e9a54; }
+.pt-vencido { background: #d63a2f; }
+.pt-urgente { background: #ef8a1f; }
+.pt-proximo { background: #e6b800; }
+.pt-normal { background: #8a8a8a; }
+.pt-cerrado { opacity: 0.35; }
+.cal-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--oscuro-suave); margin: 12px 0 14px; align-items: center; }
+/* ---- Eventos ---- */
+.ev-aud { border-left: 4px solid #2f6fd0; }
+.ev-pla { border-left: 4px solid #ef8a1f; }
+.ev-reu { border-left: 4px solid #2e9a54; }
+.sp-vencido { background: #fde3e0; color: #a52a20; }
+.sp-hoy { background: #d63a2f; color: #fff; }
+.sp-urgente { background: #fde8d0; color: #a24a0c; }
+.sp-proximo { background: #fbf3c9; color: #7a6200; }
+.sp-normal { background: #ececec; color: #555; }
+.sp-ok { background: #e1f2e4; color: #25693a; }
+.sp-gris { background: #ececec; color: #666; }
   </style>
 </head>
 <body>
@@ -532,10 +575,10 @@
 
   <button class="menu-btn menu-grupo" data-sub="subAgenda">📅 Agenda ▾</button>
   <div id="subAgenda" class="menu-sub">
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Agenda · Audiencias">• Audiencias</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Agenda · Plazos y términos">• Plazos y términos</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Agenda · Reuniones">• Reuniones</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Agenda · Calendario general">• Calendario</button>
+   <button class="menu-btn" data-seccion="secAgenda" data-modo="calendario">• Calendario</button>
+<button class="menu-btn" data-seccion="secAgenda" data-modo="audiencias">• Audiencias</button>
+<button class="menu-btn" data-seccion="secAgenda" data-modo="plazos">• Plazos y términos</button>
+<button class="menu-btn" data-seccion="secAgenda" data-modo="reuniones">• Reuniones</button>
   </div>
 
   <button class="menu-btn menu-grupo" data-sub="subActuaciones">📝 Actuaciones ▾</button>
@@ -828,6 +871,152 @@
 </div>
 
 
+        <!-- SECCIÓN: AGENDA -->
+<div id="secAgenda" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+    <div>
+      <div class="titulo-principal" id="agTitulo" style="text-align:left;">Agenda</div>
+      <div class="subtitulo" id="agSubtitulo" style="text-align:left; margin-bottom:0;"></div>
+    </div>
+    <button type="button" id="btnAgNuevo" class="btn-primario" style="width:auto; padding:10px 16px; font-size:13px;">+ Agregar evento</button>
+  </div>
+
+  <div id="agError" class="msg-error"></div>
+
+  <div class="campo" id="agFiltroRespBox" style="display:none; margin-bottom:12px;">
+    <select id="agFiltroResp"></select>
+  </div>
+
+  <!-- VISTA: LISTA -->
+  <div id="agVistaLista" style="display:none;">
+    <div id="agResumen" class="resumen-casos"></div>
+    <div class="campo" style="margin-bottom:12px;">
+      <input type="text" id="agBuscar" placeholder="Buscar por caso, cliente, proceso o detalle...">
+    </div>
+    <div id="agListaEventos"></div>
+  </div>
+
+  <!-- VISTA: CALENDARIO -->
+  <div id="agVistaCalendario" style="display:none;">
+    <div id="agAlertas"></div>
+    <div class="cal-nav">
+      <button type="button" class="cal-btn" id="agMesAnt">‹</button>
+      <div class="cal-titulo" id="agMesTitulo"></div>
+      <button type="button" class="cal-btn" id="agMesSig">›</button>
+      <button type="button" class="cal-btn" id="agHoy" style="font-size:12.5px;">Hoy</button>
+    </div>
+    <div class="tabs-caso" id="agChipsTipo"></div>
+    <div class="cal-grid" id="agGrid"></div>
+    <div class="cal-leyenda">
+      <span><span class="cal-punto pt-aud"></span> Audiencia</span>
+      <span><span class="cal-punto pt-reu"></span> Reunión</span>
+      <span><span class="cal-punto pt-vencido"></span> Plazo vence hoy o vencido</span>
+      <span><span class="cal-punto pt-urgente"></span> 1 a 3 días</span>
+      <span><span class="cal-punto pt-proximo"></span> 4 a 7 días</span>
+      <span><span class="cal-punto pt-normal"></span> Plazo más adelante</span>
+    </div>
+    <div id="agDiaPanel"></div>
+  </div>
+
+  <!-- VISTA: FORMULARIO -->
+  <div id="agVistaForm" style="display:none;">
+    <div class="campo">
+      <label for="agfTipo">Tipo</label>
+      <select id="agfTipo">
+        <option value="Audiencia">Audiencia</option>
+        <option value="Plazo">Plazo / término</option>
+        <option value="Reunión">Reunión</option>
+      </select>
+    </div>
+
+    <!-- Caso (audiencia y plazo) -->
+    <div id="agfBloqueCaso" class="tarjeta-paso">
+      <div class="grupo-form" style="margin-top:0;">Caso *</div>
+      <div id="agfBuscadorCaso">
+        <div class="campo" style="margin-bottom:10px;">
+          <label for="agfBuscarCaso">Buscar por cliente, N° de proceso o descripción</label>
+          <input type="text" id="agfBuscarCaso" autocomplete="off">
+        </div>
+        <div id="agfResultadosCaso"></div>
+      </div>
+      <div id="agfCasoElegido" style="display:none;"></div>
+    </div>
+
+    <!-- Con quién (reunión) -->
+    <div id="agfBloqueReunion" class="tarjeta-paso" style="display:none;">
+      <div class="grupo-form" style="margin-top:0;">Con quién *</div>
+      <div class="tabs-caso">
+        <button type="button" class="tab-caso activa" id="agfConCliente">Cliente registrado</button>
+        <button type="button" class="tab-caso" id="agfConNuevo">Persona nueva</button>
+      </div>
+      <div id="agfPanelCliente">
+        <div id="agfBuscadorCliente">
+          <div class="campo" style="margin-bottom:10px;">
+            <label for="agfBuscarCliente">Buscar por cédula, nombre o ID</label>
+            <input type="text" id="agfBuscarCliente" autocomplete="off">
+          </div>
+          <div id="agfResultadosCliente"></div>
+        </div>
+        <div id="agfClienteElegido" style="display:none;"></div>
+        <div class="campo" id="agfCasoDeClienteBox" style="display:none; margin:12px 0 0;">
+          <label for="agfCasoDeCliente">Caso relacionado (opcional)</label>
+          <select id="agfCasoDeCliente"></select>
+        </div>
+      </div>
+      <div id="agfPanelNuevo" style="display:none;">
+        <div class="fila-2">
+          <div class="campo" style="margin-bottom:0;"><label for="agfProsNombre">Nombre *</label><input type="text" id="agfProsNombre" style="text-transform:uppercase;"></div>
+          <div class="campo" style="margin-bottom:0;"><label for="agfProsTel">Teléfono</label><input type="tel" id="agfProsTel" inputmode="tel"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="fila-2">
+      <div class="campo"><label for="agfCategoria">Categoría *</label><select id="agfCategoria"></select></div>
+      <div class="campo"><label for="agfDetalle">Detalle (opcional)</label><input type="text" id="agfDetalle" maxlength="200"></div>
+    </div>
+
+    <div class="fila-2">
+      <div class="campo"><label for="agfFecha" id="agfLblFecha">Fecha *</label><input type="date" id="agfFecha"></div>
+      <div class="campo"><label for="agfHora" id="agfLblHora">Hora *</label><input type="time" id="agfHora"></div>
+    </div>
+    <div class="campo" id="agfBloqueNotificacion" style="display:none;">
+      <label for="agfNotificacion">Fecha de notificación (referencia)</label>
+      <input type="date" id="agfNotificacion">
+    </div>
+
+    <div id="agfBloqueLugar">
+      <div class="fila-2">
+        <div class="campo"><label for="agfModalidad">Modalidad *</label><select id="agfModalidad"></select></div>
+        <div class="campo"><label for="agfLugar">Lugar</label><input type="text" id="agfLugar" placeholder="Juzgado, oficina, dirección"></div>
+      </div>
+      <div class="campo" id="agfBloqueEnlace" style="display:none;">
+        <label for="agfEnlace">Enlace de la videollamada o audiencia</label>
+        <input type="url" id="agfEnlace" placeholder="https://...">
+      </div>
+    </div>
+
+    <div class="fila-2">
+      <div class="campo"><label for="agfResponsable">Responsable</label><select id="agfResponsable"></select></div>
+      <div class="campo" style="display:flex; align-items:flex-end;">
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:12px;">
+          <input type="checkbox" id="agfImportante" style="width:auto; margin:0;"> ⭐ Importante
+        </label>
+      </div>
+    </div>
+
+    <div class="campo"><label for="agfNotas" id="agfLblNotas">Notas</label><textarea id="agfNotas"></textarea></div>
+
+    <div id="errorAgForm" class="msg-error"></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="button" id="btnAgfGuardar" class="btn-primario" style="width:auto; padding:12px 22px;">Guardar</button>
+      <button type="button" id="btnAgfCancelar" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- VISTA: DETALLE -->
+  <div id="agVistaDetalle" style="display:none;"></div>
+</div>
 
         
         <!-- SECCIÓN 2: INICIO -->
@@ -1238,7 +1427,9 @@ document.querySelectorAll('#menuLateralDesplegable [data-seccion]').forEach(btn 
       refrescarEstadoPush();
     }
 
-    
+        if (sec === 'secAgenda') {
+      abrirAgendaModo(modo || 'calendario');
+    }
 
     
     cerrarMenuLateral();
@@ -1856,12 +2047,24 @@ function tarjetaCasoHTML(c) {
   const pie = [];
   if (c.fechaIngreso) pie.push('Ingreso ' + c.fechaIngreso);
   if (c.honorario !== '' && c.honorario !== null) pie.push('Honorario ' + dinero(c.honorario));
+
+  let prox = '';
+  if (c.proxima) {
+    const p = c.proxima;
+    prox = '<div style="margin-top:8px;">' +
+      pillEvento({ abierto: true, tipo: p.tipo, dias: p.dias, hora: p.hora, estado: 'Pendiente' }) +
+      ' <span class="cli-sub">' + esc(p.tipo + ' · ' + p.categoria) + '</span></div>';
+  } else if (ESTADOS_VISTA.activos.indexOf(c.estado) >= 0 && c.estado !== 'Terminado') {
+    prox = '<div class="cli-sub" style="margin-top:8px;">⚠️ Sin próxima fecha en la agenda</div>';
+  }
+
   return '<div class="tarjeta-cli" data-idcaso="' + esc(c.id) + '">' +
     '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
       '<strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
     '<div class="cli-sub">👤 ' + esc(c.clienteNombre) + '</div>' +
     (linea ? '<div class="cli-sub">' + esc(linea) + '</div>' : '') +
     '<div style="margin-top:8px;">' + pillEstado(c.estado) + '</div>' +
+    prox +
     (pie.length ? '<div class="cli-sub">' + esc(pie.join(' · ')) + '</div>' : '') +
   '</div>';
 }
@@ -1995,19 +2198,28 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
     };
     document.getElementById('btnEditarCaso').onclick = mostrarEditarCaso;
     document.getElementById('btnCambiarEstadoCaso').onclick = function() { cambiarEstadoCasoUI(c); };
+        document.getElementById('btnEditarCaso').onclick = mostrarEditarCaso;
+    document.getElementById('btnCambiarEstadoCaso').onclick = function() { cambiarEstadoCasoUI(c); };
     cont.querySelectorAll('.tab-caso').forEach(function(b) {
       b.onclick = function() {
         cont.querySelectorAll('.tab-caso').forEach(function(x) { x.classList.remove('activa'); });
         b.classList.add('activa');
-        document.getElementById('tabCasoContenido').textContent =
-          'Aquí irá: ' + b.getAttribute('data-tab') + ' del caso (módulo en construcción).';
+        const tab = b.getAttribute('data-tab');
+        const caja = document.getElementById('tabCasoContenido');
+        if (tab === 'Agenda') {
+          cargarAgendaDeCaso(c, cli, caja);
+        } else {
+          caja.className = 'msg-info';
+          caja.onclick = null;
+          caja.textContent = 'Aquí irá: ' + tab + ' del caso (módulo en construcción).';
+        }
       };
     });
   } catch (e) {
     cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
     document.getElementById('btnVolverDeCaso').onclick = volverDeFichaCaso;
   }
-}
+
 
 async function cambiarEstadoCasoUI(c) {
   const sel = document.getElementById('selEstadoCaso');
@@ -2286,6 +2498,1029 @@ document.getElementById('btnProbarPush').addEventListener('click', async functio
 });
 
 
+  // ==================== AGENDA ====================
+const DIAS_CORTO = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+const DIAS_LARGO = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MESES_ES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const NOMBRE_FIRMA_UI = 'Kluge Law Department';
+const TIPO_DE_MODO = { audiencias: 'Audiencia', plazos: 'Plazo', reuniones: 'Reunión' };
+
+let agConfig = null;
+let agConfigToken = null;
+let agModo = 'calendario';
+let agTipoLista = 'Audiencia';
+let agVistaFiltro = 'pendientes';
+let agOrigen = { tipo: 'lista' };
+let agEditandoId = null;
+let agCasoElegido = null;
+let agClienteElegido = null;
+let agResultadosCaso = [];
+let agResultadosCli = [];
+let agConNuevo = false;
+let agMes = null;
+let agDiaSel = '';
+let agDatosMes = [];
+let agTiposVisibles = { 'Audiencia': true, 'Plazo': true, 'Reunión': true };
+let seqAgLista = 0, seqAgMes = 0, seqAgCaso = 0, seqAgCli = 0;
+let tmrAgBuscar = null, tmrAgCaso = null, tmrAgCli = null;
+
+// ---------- Ayudas de fecha y texto ----------
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function plural(n, uno, varios) { return n === 1 ? uno : varios; }
+
+function fechaLarga(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m) return '';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return DIAS_CORTO[d.getDay()] + ' ' + Number(m[3]) + ' ' + MESES_ES[Number(m[2]) - 1].slice(0, 3) + ' ' + m[1];
+}
+
+function tituloDia(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m) return '';
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return DIAS_LARGO[d.getDay()] + ' ' + Number(m[3]) + ' de ' + MESES_ES[Number(m[2]) - 1] + ' de ' + m[1];
+}
+
+function tituloNuevo(tipo) {
+  return { 'Audiencia': 'Nueva audiencia', 'Plazo': 'Nuevo plazo', 'Reunión': 'Nueva reunión' }[tipo] || 'Nuevo evento';
+}
+
+// Etiqueta de color según qué tan cerca está
+function pillEvento(e) {
+  if (!e.abierto) {
+    const bien = (e.estado === 'Realizada' || e.estado === 'Cumplido');
+    return '<span class="estado-pill ' + (bien ? 'sp-ok' : 'sp-gris') + '">' + esc(e.estado) + '</span>';
+  }
+  const h = e.hora ? ' · ' + e.hora : '';
+  let cls, txt;
+  if (e.dias < 0) {
+    cls = 'sp-vencido';
+    txt = (e.tipo === 'Plazo' ? 'Vencido hace ' : 'Pasó hace ') + (-e.dias) + plural(-e.dias, ' día', ' días');
+    if (e.tipo !== 'Plazo') txt += ' · registra el resultado';
+  } else if (e.dias === 0) { cls = 'sp-hoy'; txt = 'Hoy' + h; }
+  else if (e.dias === 1) { cls = 'sp-urgente'; txt = 'Mañana' + h; }
+  else if (e.dias <= 3) { cls = 'sp-urgente'; txt = 'En ' + e.dias + ' días' + h; }
+  else if (e.dias <= 7) { cls = 'sp-proximo'; txt = 'En ' + e.dias + ' días' + h; }
+  else { cls = 'sp-normal'; txt = 'En ' + e.dias + ' días'; }
+  return '<span class="estado-pill ' + cls + '">' + esc(txt) + '</span>';
+}
+
+function tarjetaEventoHTML(e) {
+  const cls = e.tipo === 'Audiencia' ? 'ev-aud' : (e.tipo === 'Plazo' ? 'ev-pla' : 'ev-reu');
+  let quien = '';
+  if (e.caso) quien = '⚖️ ' + e.caso.descripcion + (e.cliente ? ' · ' + e.cliente.nombre : '');
+  else if (e.cliente) quien = '👤 ' + e.cliente.nombre;
+  else if (e.prospectoNombre) quien = '👤 ' + e.prospectoNombre + ' (persona nueva)';
+  const donde = [e.caso && e.caso.numeroProceso, e.lugar || (e.caso && e.caso.juzgado), e.modalidad].filter(Boolean).join(' · ');
+
+  return '<div class="tarjeta-cli ' + cls + '" data-idev="' + esc(e.id) + '">' +
+    '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+      '<strong>' + (e.prioridad === 'Alta' ? '⭐ ' : '') + esc(e.tipo) + ' · ' + esc(e.categoria) + '</strong>' +
+      '<span class="id-chip">' + esc(e.id) + '</span></div>' +
+    '<div class="cli-sub">📅 ' + esc(fechaLarga(e.fecha)) + (e.hora ? ' · ' + esc(e.hora) : '') + '</div>' +
+    (quien ? '<div class="cli-sub">' + esc(quien) + '</div>' : '') +
+    (donde ? '<div class="cli-sub">' + esc(donde) + '</div>' : '') +
+    (e.detalle ? '<div class="cli-sub">' + esc(e.detalle) + '</div>' : '') +
+    '<div style="margin-top:8px;">' + pillEvento(e) + '</div>' +
+  '</div>';
+}
+
+// ---------- Configuración y vistas ----------
+async function asegurarConfigAgenda() {
+  if (agConfig && agConfigToken === tokenActual) return true;
+  const res = await apiConSesion('configAgenda', []);
+  if (!res.success) {
+    if (!res.sesionExpirada) mostrarErrorAgenda(res.mensaje || 'No se pudo cargar la agenda.');
+    return false;
+  }
+  agConfig = res;
+  agConfigToken = tokenActual;
+  return true;
+}
+
+function mostrarErrorAgenda(msg) {
+  const e = document.getElementById('agError');
+  e.textContent = msg;
+  e.style.display = 'block';
+}
+
+function limpiarErrorAgenda() {
+  document.getElementById('agError').style.display = 'none';
+}
+
+function poblarFiltroResponsables() {
+  const sel = document.getElementById('agFiltroResp');
+  const actual = sel.value;
+  sel.innerHTML = '<option value="">Todos los responsables</option>' +
+    agConfig.responsables.map(function(r) { return '<option value="' + esc(r.correo) + '">' + esc(r.nombre) + '</option>'; }).join('');
+  sel.value = actual;
+}
+
+function agMostrar(vista, titulo, sub) {
+  ['lista', 'calendario', 'form', 'detalle'].forEach(function(n) {
+    document.getElementById('agVista' + n.charAt(0).toUpperCase() + n.slice(1)).style.display = (n === vista) ? 'block' : 'none';
+  });
+  const hayResp = agConfig && agConfig.responsables.length > 1;
+  const esLista = (vista === 'lista' || vista === 'calendario');
+  document.getElementById('agFiltroRespBox').style.display = (esLista && hayResp) ? 'block' : 'none';
+  const btn = document.getElementById('btnAgNuevo');
+  btn.style.display = esLista ? 'inline-block' : 'none';
+
+  let t = titulo, s = sub;
+  if (t === undefined) {
+    if (vista === 'calendario') {
+      t = 'Calendario'; s = 'Todo junto: audiencias, plazos y reuniones.'; btn.textContent = '+ Agregar evento';
+    } else if (agTipoLista === 'Audiencia') {
+      t = 'Audiencias'; s = 'Audiencias y diligencias, las más próximas primero.'; btn.textContent = '+ Nueva audiencia';
+    } else if (agTipoLista === 'Plazo') {
+      t = 'Plazos y términos'; s = 'Fechas límite legales. Lo más urgente va arriba.'; btn.textContent = '+ Nuevo plazo';
+    } else {
+      t = 'Reuniones'; s = 'Citas con clientes y consultas.'; btn.textContent = '+ Nueva reunión';
+    }
+  }
+  document.getElementById('agTitulo').textContent = t || '';
+  document.getElementById('agSubtitulo').textContent = s || '';
+  window.scrollTo({ top: 0 });
+}
+
+async function abrirAgendaModo(modo, vistaInicial) {
+  agModo = modo;
+  limpiarErrorAgenda();
+  const ok = await asegurarConfigAgenda();
+  if (!ok) return;
+  poblarFiltroResponsables();
+  if (modo === 'calendario') { mostrarCalendario(); return; }
+  agTipoLista = TIPO_DE_MODO[modo] || 'Audiencia';
+  agVistaFiltro = vistaInicial || 'pendientes';
+  abrirListaAgenda();
+}
+
+function volverAgenda() {
+  if (agOrigen.tipo === 'caso') {
+    activarSeccionPanel('secCasosLista');
+    verFichaCaso(agOrigen.idCaso, '');
+    return;
+  }
+  activarSeccionPanel('secAgenda');
+  if (agOrigen.tipo === 'calendario') mostrarCalendario();
+  else abrirListaAgenda();
+}
+
+// ---------- Listas (Audiencias / Plazos / Reuniones) ----------
+function abrirListaAgenda() {
+  document.getElementById('agBuscar').value = '';
+  agMostrar('lista');
+  cargarListaAgenda();
+}
+
+function renderResumenAgenda(r) {
+  const esPlazo = agTipoLista === 'Plazo';
+  const defs = [
+    ['pendientes', 'Pendientes', r.pendientes],
+    ['atrasados', esPlazo ? '🔴 Vencidos' : 'Sin registrar', r.atrasados],
+    ['hoy', 'Hoy', r.hoy],
+    ['proximos', 'Próx. 7 días', r.proximos],
+    ['cerrados', esPlazo ? 'Cumplidos y cerrados' : 'Realizadas y cerradas', r.cerrados]
+  ];
+  document.getElementById('agResumen').innerHTML = defs.map(function(d) {
+    return '<div class="chip-resumen' + (agVistaFiltro === d[0] ? ' activo' : '') + '" data-vista="' + d[0] + '">' +
+      '<div class="num">' + d[2] + '</div><div class="etq">' + d[1] + '</div></div>';
+  }).join('');
+}
+
+async function cargarListaAgenda() {
+  const mi = ++seqAgLista;
+  const cont = document.getElementById('agListaEventos');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  try {
+    const res = await apiConSesion('listarAgenda', [{
+      tipo: agTipoLista,
+      vista: agVistaFiltro,
+      texto: document.getElementById('agBuscar').value.trim(),
+      responsable: document.getElementById('agFiltroResp').value
+    }]);
+    if (mi !== seqAgLista) return;
+    if (!res.success) {
+      cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      return;
+    }
+    renderResumenAgenda(res.resumen);
+    if (!res.eventos.length) {
+      cont.innerHTML = '<div class="msg-info" style="display:block;">No hay nada para mostrar con este filtro.</div>';
+      return;
+    }
+    cont.innerHTML = res.eventos.map(tarjetaEventoHTML).join('') +
+      (res.truncado ? '<div class="cli-sub">Mostrando los primeros 300. Usa el buscador para acotar.</div>' : '');
+  } catch (e) {
+    if (mi === seqAgLista) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// ---------- Calendario ----------
+function claseDePunto(e) {
+  let c;
+  if (e.tipo === 'Audiencia') c = 'pt-aud';
+  else if (e.tipo === 'Reunión') c = 'pt-reu';
+  else if (!e.abierto) c = 'pt-normal';
+  else c = e.dias <= 0 ? 'pt-vencido' : (e.dias <= 3 ? 'pt-urgente' : (e.dias <= 7 ? 'pt-proximo' : 'pt-normal'));
+  return 'cal-punto ' + c + (e.abierto ? '' : ' pt-cerrado');
+}
+
+function mostrarCalendario() {
+  agMostrar('calendario');
+  if (!agMes) {
+    const h = new Date();
+    agMes = { anio: h.getFullYear(), mes: h.getMonth() + 1 };
+    agDiaSel = fechaHoyISO();
+  }
+  renderChipsTipo();
+  cargarMes();
+}
+
+function renderChipsTipo() {
+  const defs = [['Audiencia', 'pt-aud', 'Audiencias'], ['Plazo', 'pt-urgente', 'Plazos'], ['Reunión', 'pt-reu', 'Reuniones']];
+  document.getElementById('agChipsTipo').innerHTML = defs.map(function(d) {
+    return '<button type="button" class="tab-caso' + (agTiposVisibles[d[0]] ? ' activa' : '') + '" data-tipo="' + d[0] + '">' +
+      '<span class="cal-punto ' + d[1] + '"></span> ' + d[2] + '</button>';
+  }).join('');
+}
+
+function renderAlertasCalendario(resumen) {
+  const p = resumen['Plazo'], a = resumen['Audiencia'], r = resumen['Reunión'];
+  const lineas = [];
+  if (p.atrasados) lineas.push(['plazos', '🔴 ' + p.atrasados + plural(p.atrasados, ' plazo vencido', ' plazos vencidos')]);
+  if (a.atrasados) lineas.push(['audiencias', '🟠 ' + a.atrasados + plural(a.atrasados, ' audiencia sin registrar resultado', ' audiencias sin registrar resultado')]);
+  if (r.atrasados) lineas.push(['reuniones', '🟠 ' + r.atrasados + plural(r.atrasados, ' reunión sin registrar', ' reuniones sin registrar')]);
+
+  let html = lineas.map(function(l) {
+    return '<div class="msg-error" data-ir="' + l[0] + '" style="display:block; cursor:pointer;">' + l[1] + ' · toca para verlos</div>';
+  }).join('');
+  html += '<div class="cli-sub" style="margin:0 0 12px;">Hoy: <strong>' + (p.hoy + a.hoy + r.hoy) +
+    '</strong> · Próximos 7 días: <strong>' + (p.proximos + a.proximos + r.proximos) + '</strong></div>';
+  document.getElementById('agAlertas').innerHTML = html;
+}
+
+async function cargarMes() {
+  const mi = ++seqAgMes;
+  const grid = document.getElementById('agGrid');
+  grid.innerHTML = '<div class="msg-info" style="display:block; grid-column:1/-1;">Cargando...</div>';
+  try {
+    const res = await apiConSesion('agendaDelMes', [agMes.anio, agMes.mes, document.getElementById('agFiltroResp').value]);
+    if (mi !== seqAgMes) return;
+    if (!res.success) {
+      grid.innerHTML = '<div class="msg-error" style="display:block; grid-column:1/-1;">' + esc(res.mensaje) + '</div>';
+      return;
+    }
+    agDatosMes = res.eventos;
+    renderAlertasCalendario(res.resumen);
+    renderCalendario();
+  } catch (e) {
+    if (mi === seqAgMes) grid.innerHTML = '<div class="msg-error" style="display:block; grid-column:1/-1;">' + esc(e.message) + '</div>';
+  }
+}
+
+function renderCalendario() {
+  const anio = agMes.anio, mes = agMes.mes;
+  document.getElementById('agMesTitulo').textContent = MESES_ES[mes - 1] + ' ' + anio;
+
+  const offset = (new Date(anio, mes - 1, 1).getDay() + 6) % 7;   // la semana empieza en lunes
+  const totalDias = new Date(anio, mes, 0).getDate();
+  const hoy = fechaHoyISO();
+
+  const porDia = {};
+  agDatosMes.forEach(function(e) {
+    if (!agTiposVisibles[e.tipo]) return;
+    (porDia[e.fecha] = porDia[e.fecha] || []).push(e);
+  });
+
+  let html = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(function(d) {
+    return '<div class="cal-dow">' + d + '</div>';
+  }).join('');
+  for (let i = 0; i < offset; i++) html += '<div class="cal-dia vacio"></div>';
+
+  for (let d = 1; d <= totalDias; d++) {
+    const iso = anio + '-' + pad2(mes) + '-' + pad2(d);
+    const evs = (porDia[iso] || []).slice().sort(function(a, b) {
+      return a.abierto === b.abierto ? 0 : (a.abierto ? -1 : 1);
+    });
+    let cls = 'cal-dia';
+    if (evs.length) cls += ' tiene';
+    if (evs.some(function(e) { return e.abierto && e.tipo === 'Plazo' && e.dias <= 0; })) cls += ' alerta';
+    if (iso === hoy) cls += ' hoy';
+    if (iso === agDiaSel) cls += ' sel';
+
+    const puntos = evs.slice(0, 3).map(function(e) { return '<span class="' + claseDePunto(e) + '"></span>'; }).join('') +
+      (evs.length > 3 ? '<span class="cal-mas">+' + (evs.length - 3) + '</span>' : '');
+    html += '<div class="' + cls + '" data-fecha="' + iso + '"><div class="num">' + d + '</div><div class="cal-puntos">' + puntos + '</div></div>';
+  }
+  document.getElementById('agGrid').innerHTML = html;
+  renderPanelDia();
+}
+
+function renderPanelDia() {
+  const cont = document.getElementById('agDiaPanel');
+  if (!agDiaSel) {
+    cont.innerHTML = '<div class="cli-sub">Toca un día para ver lo que tiene agendado.</div>';
+    return;
+  }
+  const evs = agDatosMes.filter(function(e) { return e.fecha === agDiaSel && agTiposVisibles[e.tipo]; })
+    .sort(function(a, b) { return (a.hora || '23:59') < (b.hora || '23:59') ? -1 : 1; });
+
+  let html = '<div class="grupo-form">' + esc(tituloDia(agDiaSel)) + '</div>';
+  html += evs.length ? evs.map(tarjetaEventoHTML).join('') : '<div class="msg-info" style="display:block;">No hay nada agendado este día.</div>';
+  html += '<button type="button" class="btn-secundario" id="btnAgDiaNuevo" style="width:auto; margin-top:6px;">+ Agregar en este día</button>';
+  cont.innerHTML = html;
+  document.getElementById('btnAgDiaNuevo').onclick = function() {
+    abrirFormAgenda({ fecha: agDiaSel, origen: { tipo: 'calendario' } });
+  };
+}
+
+function cambiarMes(delta) {
+  let m = agMes.mes + delta, a = agMes.anio;
+  if (m < 1) { m = 12; a--; } else if (m > 12) { m = 1; a++; }
+  agMes = { anio: a, mes: m };
+  const h = new Date();
+  agDiaSel = (a === h.getFullYear() && m === h.getMonth() + 1) ? fechaHoyISO() : '';
+  cargarMes();
+}
+
+// ---------- Formulario ----------
+function poblarResponsablesForm(seleccionado) {
+  const s = document.getElementById('agfResponsable');
+  s.innerHTML = agConfig.responsables.map(function(r) {
+    return '<option value="' + esc(r.correo) + '">' + esc(r.nombre) + '</option>';
+  }).join('');
+  if (seleccionado) s.value = seleccionado;
+}
+
+function actualizarEnlaceVisible() {
+  const tipo = document.getElementById('agfTipo').value;
+  document.getElementById('agfBloqueEnlace').style.display =
+    (tipo !== 'Plazo' && document.getElementById('agfModalidad').value === 'Telemática') ? 'block' : 'none';
+}
+
+function configurarFormPorTipo() {
+  const tipo = document.getElementById('agfTipo').value;
+  const esPlazo = tipo === 'Plazo', esReu = tipo === 'Reunión', esAud = tipo === 'Audiencia';
+
+  const sel = document.getElementById('agfCategoria');
+  const actual = sel.value;
+  sel.innerHTML = '<option value="">Seleccionar...</option>' +
+    agConfig.categorias[tipo].map(function(c) { return '<option>' + esc(c) + '</option>'; }).join('');
+  if (agConfig.categorias[tipo].indexOf(actual) >= 0) sel.value = actual;
+
+  document.getElementById('agfBloqueCaso').style.display = esReu ? 'none' : 'block';
+  document.getElementById('agfBloqueReunion').style.display = esReu ? 'block' : 'none';
+  document.getElementById('agfLblFecha').textContent = esPlazo ? 'Fecha límite *' : 'Fecha *';
+  document.getElementById('agfLblHora').textContent = esPlazo ? 'Hora límite (opcional)' : 'Hora *';
+  document.getElementById('agfBloqueNotificacion').style.display = esPlazo ? 'block' : 'none';
+  document.getElementById('agfBloqueLugar').style.display = esPlazo ? 'none' : 'block';
+  document.getElementById('agfLblNotas').textContent =
+    esAud ? 'Qué preparar / documentos a llevar' : (esPlazo ? 'Observaciones' : 'Tema / notas');
+
+  const mods = esAud ? ['Presencial', 'Telemática'] : agConfig.modalidades;
+  const ms = document.getElementById('agfModalidad');
+  const mAct = ms.value;
+  ms.innerHTML = mods.map(function(m) { return '<option>' + esc(m) + '</option>'; }).join('');
+  if (mods.indexOf(mAct) >= 0) ms.value = mAct;
+  actualizarEnlaceVisible();
+}
+
+function setConReunion(nuevo) {
+  agConNuevo = nuevo;
+  document.getElementById('agfConCliente').classList.toggle('activa', !nuevo);
+  document.getElementById('agfConNuevo').classList.toggle('activa', nuevo);
+  document.getElementById('agfPanelCliente').style.display = nuevo ? 'none' : 'block';
+  document.getElementById('agfPanelNuevo').style.display = nuevo ? 'block' : 'none';
+}
+
+function limpiarFormAgenda() {
+  ['agfBuscarCaso', 'agfBuscarCliente', 'agfDetalle', 'agfFecha', 'agfHora', 'agfNotificacion', 'agfLugar',
+   'agfEnlace', 'agfNotas', 'agfProsNombre', 'agfProsTel'
+  ].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('agfResultadosCaso').innerHTML = '';
+  document.getElementById('agfResultadosCliente').innerHTML = '';
+  document.getElementById('agfCasoElegido').style.display = 'none';
+  document.getElementById('agfBuscadorCaso').style.display = 'block';
+  document.getElementById('agfClienteElegido').style.display = 'none';
+  document.getElementById('agfBuscadorCliente').style.display = 'block';
+  document.getElementById('agfCasoDeClienteBox').style.display = 'none';
+  document.getElementById('agfCasoDeCliente').innerHTML = '';
+  document.getElementById('agfImportante').checked = false;
+  document.getElementById('errorAgForm').style.display = 'none';
+  setConReunion(false);
+}
+
+function seleccionarCasoForm(c, sinAutoLugar) {
+  agCasoElegido = c;
+  const el = document.getElementById('agfCasoElegido');
+  el.innerHTML =
+    '<div class="cliente-confirmado">' +
+      '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+        '<strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+      '<div class="cli-sub">👤 ' + esc(c.clienteNombre || '') + (c.clienteIdentificacion ? ' · ' + esc(c.clienteIdentificacion) : '') + '</div>' +
+      '<div class="cli-sub">' + esc([c.materia, c.numeroProceso, c.juzgado].filter(Boolean).join(' · ')) + '</div>' +
+    '</div>' +
+    '<button type="button" class="btn-secundario" id="btnAgfCambiarCaso" style="width:auto; margin-top:10px;">Cambiar caso</button>';
+  el.style.display = 'block';
+  document.getElementById('agfBuscadorCaso').style.display = 'none';
+  document.getElementById('btnAgfCambiarCaso').onclick = function() {
+    agCasoElegido = null;
+    el.style.display = 'none';
+    document.getElementById('agfBuscadorCaso').style.display = 'block';
+  };
+  if (!sinAutoLugar && document.getElementById('agfTipo').value === 'Audiencia' &&
+      !document.getElementById('agfLugar').value.trim() && c.juzgado) {
+    document.getElementById('agfLugar').value = c.juzgado;
+  }
+}
+
+async function buscarCasosForm() {
+  const mi = ++seqAgCaso;
+  const cont = document.getElementById('agfResultadosCaso');
+  const texto = document.getElementById('agfBuscarCaso').value.trim();
+  if (texto.length < 2) { cont.innerHTML = ''; return; }
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Buscando...</div>';
+  try {
+    const res = await apiConSesion('buscarCasosParaAgenda', [texto]);
+    if (mi !== seqAgCaso) return;
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    if (!res.casos.length) { cont.innerHTML = '<div class="msg-info" style="display:block;">No se encontró ningún caso activo con eso.</div>'; return; }
+    agResultadosCaso = res.casos;
+    cont.innerHTML = res.casos.map(function(c, i) {
+      return '<div class="tarjeta-cli" data-i="' + i + '">' +
+        '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+          '<strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+        '<div class="cli-sub">👤 ' + esc(c.clienteNombre) + '</div>' +
+        '<div class="cli-sub">' + esc([c.materia, c.numeroProceso].filter(Boolean).join(' · ')) + '</div></div>';
+    }).join('');
+  } catch (e) {
+    if (mi === seqAgCaso) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+async function seleccionarClienteForm(c, casoPre) {
+  agClienteElegido = c;
+  const el = document.getElementById('agfClienteElegido');
+  el.innerHTML =
+    '<div class="cliente-confirmado">' +
+      '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+        '<strong>' + esc(c.nombre) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+      '<div class="cli-sub">' + esc([[c.tipoId, c.identificacion].filter(Boolean).join(' '), c.telefono].filter(Boolean).join(' · ')) + '</div>' +
+    '</div>' +
+    '<button type="button" class="btn-secundario" id="btnAgfCambiarCliente" style="width:auto; margin-top:10px;">Cambiar cliente</button>';
+  el.style.display = 'block';
+  document.getElementById('agfBuscadorCliente').style.display = 'none';
+  document.getElementById('btnAgfCambiarCliente').onclick = function() {
+    agClienteElegido = null;
+    el.style.display = 'none';
+    document.getElementById('agfBuscadorCliente').style.display = 'block';
+    document.getElementById('agfCasoDeClienteBox').style.display = 'none';
+  };
+
+  const box = document.getElementById('agfCasoDeClienteBox');
+  const sel = document.getElementById('agfCasoDeCliente');
+  sel.innerHTML = '<option value="">(Sin caso relacionado)</option>';
+  box.style.display = 'block';
+  try {
+    const res = await apiConSesion('listarCasosDeCliente', [c.id]);
+    if (res.success) {
+      sel.innerHTML = '<option value="">(Sin caso relacionado)</option>' + res.casos.map(function(k) {
+        return '<option value="' + esc(k.id) + '">' + esc(k.descripcion + ' · ' + k.estado) + '</option>';
+      }).join('');
+      if (casoPre) sel.value = String(casoPre);
+    }
+  } catch (e) {}
+}
+
+async function buscarClientesForm() {
+  const mi = ++seqAgCli;
+  const cont = document.getElementById('agfResultadosCliente');
+  const texto = document.getElementById('agfBuscarCliente').value.trim();
+  if (texto.length < 2) { cont.innerHTML = ''; return; }
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Buscando...</div>';
+  try {
+    const res = await apiConSesion('buscarClientesParaCaso', [texto]);
+    if (mi !== seqAgCli) return;
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    if (!res.clientes.length) { cont.innerHTML = '<div class="msg-info" style="display:block;">No se encontró ningún cliente. Si aún no lo es, usa "Persona nueva".</div>'; return; }
+    agResultadosCli = res.clientes;
+    cont.innerHTML = res.clientes.map(function(c, i) {
+      return '<div class="tarjeta-cli" data-i="' + i + '">' +
+        '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+          '<strong>' + esc(c.nombre) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+        '<div class="cli-sub">' + esc(c.tipoId) + ' ' + esc(c.identificacion) + (c.telefono ? ' · ' + esc(c.telefono) : '') + '</div></div>';
+    }).join('');
+  } catch (e) {
+    if (mi === seqAgCli) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// opts: { tipo, fecha, caso, editar, origen }
+async function abrirFormAgenda(opts) {
+  opts = opts || {};
+  activarSeccionPanel('secAgenda');
+  limpiarErrorAgenda();
+  const ok = await asegurarConfigAgenda();
+  if (!ok) return;
+
+  const ed = opts.editar || null;
+  agEditandoId = ed ? ed.id : null;
+  if (!ed) agOrigen = opts.origen || (agModo === 'calendario' ? { tipo: 'calendario' } : { tipo: 'lista' });
+
+  agCasoElegido = null;
+  agClienteElegido = null;
+  limpiarFormAgenda();
+
+  const sTipo = document.getElementById('agfTipo');
+  sTipo.value = ed ? ed.tipo : (opts.tipo || TIPO_DE_MODO[agModo] || 'Audiencia');
+  sTipo.disabled = !!ed;
+  poblarResponsablesForm(ed ? ed.responsable : agConfig.miCorreo);
+  configurarFormPorTipo();
+  agMostrar('form', ed ? 'Editar ' + ed.tipo.toLowerCase() : tituloNuevo(sTipo.value), 'Los campos con * son obligatorios.');
+
+  if (opts.fecha) document.getElementById('agfFecha').value = opts.fecha;
+
+  if (opts.caso) {
+    if (sTipo.value === 'Reunión') {
+      seleccionarClienteForm({
+        id: opts.caso.clienteId, nombre: opts.caso.clienteNombre, tipoId: '',
+        identificacion: opts.caso.clienteIdentificacion || '', telefono: opts.caso.clienteTelefono || ''
+      }, opts.caso.id);
+    } else {
+      seleccionarCasoForm(opts.caso);
+    }
+  }
+
+  if (ed) {
+    document.getElementById('agfCategoria').value = ed.categoria;
+    document.getElementById('agfDetalle').value = ed.detalle;
+    document.getElementById('agfFecha').value = ed.fecha;
+    document.getElementById('agfHora').value = ed.hora;
+    document.getElementById('agfNotificacion').value = ed.fechaNotificacion;
+    if (ed.modalidad) document.getElementById('agfModalidad').value = ed.modalidad;
+    document.getElementById('agfLugar').value = ed.lugar;
+    document.getElementById('agfEnlace').value = ed.enlace;
+    document.getElementById('agfImportante').checked = (ed.prioridad === 'Alta');
+    document.getElementById('agfNotas').value = ed.notas;
+    actualizarEnlaceVisible();
+
+    if (ed.tipo === 'Reunión') {
+      if (ed.cliente) {
+        setConReunion(false);
+        seleccionarClienteForm({
+          id: ed.cliente.id, nombre: ed.cliente.nombre, tipoId: '',
+          identificacion: ed.cliente.identificacion, telefono: ed.cliente.telefono
+        }, ed.idCaso);
+      } else {
+        setConReunion(true);
+        document.getElementById('agfProsNombre').value = ed.prospectoNombre;
+        document.getElementById('agfProsTel').value = ed.prospectoTelefono;
+      }
+    } else if (ed.caso) {
+      seleccionarCasoForm({
+        id: ed.caso.id, descripcion: ed.caso.descripcion, materia: ed.caso.materia,
+        numeroProceso: ed.caso.numeroProceso, juzgado: ed.caso.juzgado,
+        clienteNombre: ed.cliente ? ed.cliente.nombre : '',
+        clienteIdentificacion: ed.cliente ? ed.cliente.identificacion : ''
+      }, true);
+    }
+  }
+}
+
+function enviarEvento(datos) {
+  return agEditandoId
+    ? apiConSesion('editarEvento', [agEditandoId, datos])
+    : apiConSesion('guardarEvento', [datos]);
+}
+
+async function guardarFormAgenda() {
+  const btn = document.getElementById('btnAgfGuardar');
+  const err = document.getElementById('errorAgForm');
+  err.style.display = 'none';
+
+  function mostrarError(msg) {
+    err.textContent = msg;
+    err.style.display = 'block';
+    err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  const v = function(id) { return document.getElementById(id).value.trim(); };
+  const tipo = v('agfTipo');
+  const datos = {
+    tipo: tipo,
+    categoria: v('agfCategoria'),
+    detalle: v('agfDetalle'),
+    fecha: v('agfFecha'),
+    hora: v('agfHora'),
+    fechaNotificacion: v('agfNotificacion'),
+    modalidad: v('agfModalidad'),
+    lugar: v('agfLugar'),
+    enlace: v('agfEnlace'),
+    responsable: v('agfResponsable'),
+    prioridad: document.getElementById('agfImportante').checked ? 'Alta' : 'Normal',
+    notas: v('agfNotas'),
+    confirmarChoque: false
+  };
+
+  if (tipo === 'Reunión') {
+    if (agConNuevo) {
+      datos.prospectoNombre = v('agfProsNombre');
+      datos.prospectoTelefono = v('agfProsTel');
+    } else if (agClienteElegido) {
+      datos.idCliente = agClienteElegido.id;
+      datos.idCaso = v('agfCasoDeCliente');
+    }
+  } else {
+    datos.idCaso = agCasoElegido ? agCasoElegido.id : '';
+  }
+
+  if (tipo !== 'Reunión' && !agCasoElegido) return mostrarError('Elige el caso.');
+  if (tipo === 'Reunión' && !agConNuevo && !agClienteElegido) return mostrarError('Elige al cliente o cambia a "Persona nueva".');
+  if (tipo === 'Reunión' && agConNuevo && !datos.prospectoNombre) return mostrarError('Escribe el nombre de la persona.');
+  if (!datos.categoria) return mostrarError('Elige la categoría.');
+  if (!datos.fecha) return mostrarError(tipo === 'Plazo' ? 'Pon la fecha límite.' : 'Pon la fecha.');
+  if (tipo !== 'Plazo' && !datos.hora) return mostrarError('Pon la hora.');
+  if (datos.enlace && !/^https?:\/\/\S+$/i.test(datos.enlace)) return mostrarError('El enlace debe empezar con http:// o https://');
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    let res = await enviarEvento(datos);
+    if (!res.success && res.choque) {
+      if (!confirm(res.mensaje + '\n\n¿Guardar de todos modos?')) return;
+      datos.confirmarChoque = true;
+      res = await enviarEvento(datos);
+    }
+    if (!res.success) {
+      if (!res.sesionExpirada) mostrarError(res.mensaje || 'No se pudo guardar.');
+      return;
+    }
+    verEvento(agEditandoId || res.idEvento, res.mensaje);
+  } catch (e) {
+    mostrarError(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar';
+  }
+}
+
+// ---------- Detalle de un evento ----------
+function urlGoogleCalendar(e) {
+  const titulo = e.tipo + ': ' + e.categoria + (e.caso ? ' · ' + e.caso.descripcion : '');
+  const detalles = [
+    e.detalle,
+    e.caso && e.caso.numeroProceso ? 'Proceso ' + e.caso.numeroProceso : '',
+    e.cliente ? 'Cliente: ' + e.cliente.nombre : '',
+    e.notas
+  ].filter(Boolean).join('\n');
+  const f = e.fecha.replace(/-/g, '');
+  let fechas;
+  if (e.hora) {
+    const p = e.hora.split(':');
+    let hf = Number(p[0]) + 1, mf = Number(p[1]);
+    if (hf > 23) { hf = 23; mf = 59; }
+    fechas = f + 'T' + p[0] + p[1] + '00/' + f + 'T' + pad2(hf) + pad2(mf) + '00';
+  } else {
+    const d = new Date(Number(e.fecha.slice(0, 4)), Number(e.fecha.slice(5, 7)) - 1, Number(e.fecha.slice(8, 10)) + 1);
+    fechas = f + '/' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate());
+  }
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+    '&text=' + encodeURIComponent(titulo) +
+    '&dates=' + fechas +
+    '&details=' + encodeURIComponent(detalles) +
+    '&location=' + encodeURIComponent(e.lugar || (e.caso ? e.caso.juzgado : '') || '') +
+    '&ctz=America/Guayaquil';
+}
+
+function mensajeAvisoCliente(e) {
+  const nombre = (e.cliente && e.cliente.nombre) ? e.cliente.nombre : e.prospectoNombre;
+  const cuando = fechaLarga(e.fecha) + ' a las ' + e.hora;
+  let t = 'Buen día ' + nombre + '. ';
+  t += e.tipo === 'Audiencia'
+    ? 'Le recordamos su audiencia (' + e.categoria + ') el ' + cuando
+    : 'Le recordamos su cita con nosotros el ' + cuando;
+  const donde = e.lugar || (e.caso ? e.caso.juzgado : '');
+  if (e.modalidad === 'Telemática') t += ', por videollamada' + (/^https?:\/\//i.test(e.enlace) ? ' (' + e.enlace + ')' : '');
+  else if (donde) t += ', en ' + donde;
+  return t + '. Cualquier consulta, estamos atentos. ' + NOMBRE_FIRMA_UI;
+}
+
+async function verEvento(id, mensajeOk, origen) {
+  if (origen) agOrigen = origen;
+  activarSeccionPanel('secAgenda');
+  limpiarErrorAgenda();
+  const ok = await asegurarConfigAgenda();
+  if (!ok) return;
+  agMostrar('detalle', 'Detalle', '');
+
+  const cont = document.getElementById('agVistaDetalle');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  const volver = '<button type="button" class="btn-secundario" id="btnAgVolver" style="width:auto; margin:0 0 14px;">← Volver</button>';
+
+  try {
+    const res = await apiConSesion('obtenerEvento', [id]);
+    if (!res.success) {
+      cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      document.getElementById('btnAgVolver').onclick = volverAgenda;
+      return;
+    }
+
+    const e = res.evento;
+    const cli = e.cliente || {};
+    const tel = String(cli.telefono || e.prospectoTelefono || '').replace(/[^\d+]/g, '');
+    const wa = telefonoWa(cli.whatsapp || cli.telefono || e.prospectoTelefono);
+
+    let html = volver;
+    if (mensajeOk) html += '<div class="msg-info" style="display:block;">✅ ' + esc(mensajeOk) + '</div>';
+    html += '<div style="font-size:18px; font-weight:800;">' + (e.prioridad === 'Alta' ? '⭐ ' : '') + esc(e.categoria) + '</div>';
+    html += '<div class="subtitulo" style="text-align:left; margin:4px 0 10px;">' + esc(e.tipo) + ' · ID ' + esc(e.id) + '</div>';
+    html += '<div style="margin-bottom:12px;">' + pillEvento(e) + '</div>';
+
+    // Acciones rápidas
+    html += '<div style="margin-bottom:6px;">';
+    html += '<a href="' + esc(urlGoogleCalendar(e)) + '" target="_blank" rel="noopener" class="btn-secundario" style="display:inline-block; width:auto; margin:0 8px 8px 0; text-decoration:none;">📅 Añadir a mi calendario</a>';
+    if (e.tipo !== 'Plazo' && e.abierto && wa) {
+      html += '<a href="https://wa.me/' + esc(wa) + '?text=' + encodeURIComponent(mensajeAvisoCliente(e)) + '" target="_blank" rel="noopener" class="btn-secundario" style="display:inline-block; width:auto; margin:0 8px 8px 0; text-decoration:none;">💬 Avisar al cliente</a>';
+    }
+    if (tel) html += '<a href="tel:' + esc(tel) + '" class="btn-secundario" style="display:inline-block; width:auto; margin:0 8px 8px 0; text-decoration:none;">📞 Llamar</a>';
+    if (e.caso) html += '<button type="button" class="btn-secundario" id="btnAgVerCaso" style="width:auto; margin:0 8px 8px 0;">⚖️ Ver caso</button>';
+    if (!e.cliente && e.prospectoNombre) html += '<button type="button" class="btn-secundario" id="btnAgConvertir" style="width:auto; margin:0 8px 8px 0;">➕ Convertir en cliente</button>';
+    html += '</div>';
+
+    // Datos
+    html += filaFicha(e.tipo === 'Plazo' ? 'Fecha límite' : 'Fecha', fechaLarga(e.fecha) + (e.hora ? ' · ' + e.hora : ''));
+    if (e.tipo === 'Plazo') html += filaFicha('Notificación', e.fechaNotificacion ? fechaLarga(e.fechaNotificacion) : '');
+    html += filaFicha('Detalle', e.detalle);
+    html += filaFicha('Modalidad', e.modalidad);
+    html += filaFicha('Lugar', e.lugar);
+    if (/^https?:\/\//i.test(e.enlace)) {
+      html += '<div class="ficha-fila"><span>Enlace</span><strong><a href="' + esc(e.enlace) + '" target="_blank" rel="noopener">Abrir enlace</a></strong></div>';
+    }
+    html += filaFicha('Responsable', e.responsableNombre);
+    if (e.caso) {
+      html += filaFicha('Caso', e.caso.descripcion + ' (' + e.caso.id + ')');
+      html += filaFicha('N° de proceso', e.caso.numeroProceso);
+      html += filaFicha('Juzgado', e.caso.juzgado);
+    }
+    html += filaFicha('Cliente', cli.nombre || '');
+    if (!e.cliente && e.prospectoNombre) html += filaFicha('Persona', e.prospectoNombre + (e.prospectoTelefono ? ' · ' + e.prospectoTelefono : ''));
+    html += filaFicha(e.tipo === 'Audiencia' ? 'Qué preparar' : 'Notas', e.notas);
+    html += filaFicha('Resultado', e.resultado);
+    html += filaFicha('Cierre', e.fechaCierre);
+    html += filaFicha('Registrado', [e.fechaRegistro, e.registradoPor].filter(Boolean).join(' · '));
+
+    // Cambiar estado
+    html += '<div class="grupo-form">Estado y resultado</div>' +
+      '<div class="tarjeta-paso">' +
+        '<div class="campo" style="margin-bottom:10px;"><label for="agSelEstado">Estado</label><select id="agSelEstado">' +
+          agConfig.estados[e.tipo].map(function(s) { return '<option' + (s === e.estado ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="campo" style="margin-bottom:10px;"><label for="agResultado">Resultado / qué pasó (opcional)</label>' +
+          '<textarea id="agResultado" style="min-height:60px;">' + esc(e.resultado) + '</textarea></div>' +
+        '<button type="button" class="btn-primario" id="btnAgEstado" style="width:auto; padding:10px 18px; font-size:13px;">Guardar estado</button>' +
+        '<div id="errAgEstado" class="msg-error" style="margin:10px 0 0;"></div>' +
+      '</div>';
+
+    // Diferir
+    html += '<div class="tarjeta-paso">' +
+        '<div style="font-size:13px; font-weight:800; margin-bottom:10px;">🔁 Diferir / reprogramar</div>' +
+        '<div class="fila-2">' +
+          '<div class="campo"><label for="agNuevaFecha">' + (e.tipo === 'Plazo' ? 'Nueva fecha límite' : 'Nueva fecha') + '</label><input type="date" id="agNuevaFecha"></div>' +
+          '<div class="campo"><label for="agNuevaHora">Nueva hora' + (e.tipo === 'Plazo' ? ' (opcional)' : '') + '</label><input type="time" id="agNuevaHora" value="' + esc(e.hora) + '"></div>' +
+        '</div>' +
+        '<div class="campo" style="margin-bottom:10px;"><label for="agMotivo">Motivo (opcional)</label>' +
+          '<input type="text" id="agMotivo" maxlength="200" placeholder="Ej. el juez no despachó, inasistencia de la contraparte"></div>' +
+        '<button type="button" class="btn-primario" id="btnAgDiferir" style="width:auto; padding:10px 18px; font-size:13px;">Reprogramar</button>' +
+        '<div id="errAgDiferir" class="msg-error" style="margin:10px 0 0;"></div>' +
+      '</div>';
+
+    if (e.historial) {
+      html += '<div class="grupo-form">Historial</div><div class="cli-sub" style="white-space:pre-wrap;">' + esc(e.historial) + '</div>';
+    }
+    html += '<div style="margin-top:16px;"><button type="button" class="btn-secundario" id="btnAgEditar" style="width:auto; margin-top:0;">✏️ Editar</button></div>';
+
+    cont.innerHTML = html;
+
+    document.getElementById('btnAgVolver').onclick = volverAgenda;
+    document.getElementById('btnAgEditar').onclick = function() { abrirFormAgenda({ editar: e }); };
+    document.getElementById('btnAgEstado').onclick = function() { cambiarEstadoEventoUI(e); };
+    document.getElementById('btnAgDiferir').onclick = function() { diferirEventoUI(e); };
+    const bc = document.getElementById('btnAgVerCaso');
+    if (bc) bc.onclick = function() {
+      activarSeccionPanel('secCasosLista');
+      verFichaCaso(e.caso.id, '', { tipo: 'lista' });
+    };
+    const bv = document.getElementById('btnAgConvertir');
+    if (bv) bv.onclick = function() { convertirEnCliente(e); };
+  } catch (err) {
+    cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(err.message) + '</div>';
+    document.getElementById('btnAgVolver').onclick = volverAgenda;
+  }
+}
+
+async function cambiarEstadoEventoUI(e) {
+  const err = document.getElementById('errAgEstado');
+  const btn = document.getElementById('btnAgEstado');
+  err.style.display = 'none';
+  const nuevo = document.getElementById('agSelEstado').value;
+  const resultado = document.getElementById('agResultado').value.trim();
+  if (nuevo === e.estado && resultado === e.resultado) return;
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    const res = await apiConSesion('cambiarEstadoEvento', [e.id, nuevo, resultado]);
+    if (!res.success) {
+      if (!res.sesionExpirada) { err.textContent = res.mensaje || 'No se pudo cambiar el estado.'; err.style.display = 'block'; }
+      return;
+    }
+    verEvento(e.id, res.mensaje);
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar estado';
+  }
+}
+
+async function diferirEventoUI(e) {
+  const err = document.getElementById('errAgDiferir');
+  const btn = document.getElementById('btnAgDiferir');
+  err.style.display = 'none';
+  const fecha = document.getElementById('agNuevaFecha').value;
+  const hora = document.getElementById('agNuevaHora').value;
+  const motivo = document.getElementById('agMotivo').value.trim();
+
+  function mostrarError(msg) { err.textContent = msg; err.style.display = 'block'; }
+  if (!fecha) return mostrarError('Elige la nueva fecha.');
+  if (e.tipo !== 'Plazo' && !hora) return mostrarError('Pon la nueva hora.');
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    let res = await apiConSesion('diferirEvento', [e.id, fecha, hora, motivo, false]);
+    if (!res.success && res.choque) {
+      if (!confirm(res.mensaje + '\n\n¿Reprogramar de todos modos?')) return;
+      res = await apiConSesion('diferirEvento', [e.id, fecha, hora, motivo, true]);
+    }
+    if (!res.success) {
+      if (!res.sesionExpirada) mostrarError(res.mensaje || 'No se pudo reprogramar.');
+      return;
+    }
+    verEvento(e.id, res.mensaje);
+  } catch (ex) {
+    mostrarError(ex.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Reprogramar';
+  }
+}
+
+// Reunión con persona nueva que contrató: abre "Nuevo cliente" con nombre y teléfono ya puestos
+function convertirEnCliente(e) {
+  activarSeccionPanel('secClientes');
+  abrirClientesModo('nuevo');
+  document.getElementById('cliNombre').value = e.prospectoNombre || '';
+  document.getElementById('cliTelefono').value = e.prospectoTelefono || '';
+}
+
+// ---------- Pestaña "Agenda" dentro de la ficha del caso ----------
+async function cargarAgendaDeCaso(c, cli, caja) {
+  caja.className = '';
+  caja.innerHTML = '<div class="msg-info" style="display:block;">Cargando agenda del caso...</div>';
+  try {
+    const res = await apiConSesion('listarEventosDeCaso', [c.id]);
+    if (!res.success) {
+      caja.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      return;
+    }
+    const base = {
+      id: c.id, descripcion: c.descripcion, materia: c.materia, numeroProceso: c.numeroProceso, juzgado: c.juzgado,
+      clienteId: c.idCliente, clienteNombre: cli.nombre || '', clienteIdentificacion: cli.identificacion || '',
+      clienteTelefono: cli.telefono || ''
+    };
+    let html = '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' +
+      '<button type="button" class="btn-secundario" data-nuevo="Audiencia" style="width:auto; margin:0;">+ Audiencia</button>' +
+      '<button type="button" class="btn-secundario" data-nuevo="Plazo" style="width:auto; margin:0;">+ Plazo</button>' +
+      '<button type="button" class="btn-secundario" data-nuevo="Reunión" style="width:auto; margin:0;">+ Reunión</button></div>';
+    html += res.eventos.length
+      ? res.eventos.map(tarjetaEventoHTML).join('')
+      : '<div class="msg-info" style="display:block;">Este caso aún no tiene audiencias, plazos ni reuniones.</div>';
+    caja.innerHTML = html;
+
+    caja.onclick = function(ev) {
+      const b = ev.target.closest('[data-nuevo]');
+      if (b) {
+        abrirFormAgenda({ tipo: b.getAttribute('data-nuevo'), caso: base, origen: { tipo: 'caso', idCaso: c.id } });
+        return;
+      }
+      const t = ev.target.closest('.tarjeta-cli[data-idev]');
+      if (t) verEvento(t.getAttribute('data-idev'), '', { tipo: 'caso', idCaso: c.id });
+    };
+  } catch (e) {
+    caja.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// ---------- Eventos ----------
+document.getElementById('btnAgNuevo').addEventListener('click', function() {
+  const enCal = document.getElementById('agVistaCalendario').style.display === 'block';
+  abrirFormAgenda({ fecha: enCal ? agDiaSel : '', origen: enCal ? { tipo: 'calendario' } : { tipo: 'lista' } });
+});
+
+document.getElementById('agFiltroResp').addEventListener('change', function() {
+  if (document.getElementById('agVistaCalendario').style.display === 'block') cargarMes();
+  else cargarListaAgenda();
+});
+
+document.getElementById('agBuscar').addEventListener('input', function() {
+  clearTimeout(tmrAgBuscar);
+  tmrAgBuscar = setTimeout(cargarListaAgenda, 350);
+});
+
+document.getElementById('agResumen').addEventListener('click', function(e) {
+  const chip = e.target.closest('.chip-resumen');
+  if (!chip) return;
+  agVistaFiltro = chip.getAttribute('data-vista');
+  cargarListaAgenda();
+});
+
+document.getElementById('agListaEventos').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli[data-idev]');
+  if (t) verEvento(t.getAttribute('data-idev'), '', { tipo: 'lista' });
+});
+
+document.getElementById('agMesAnt').addEventListener('click', function() { cambiarMes(-1); });
+document.getElementById('agMesSig').addEventListener('click', function() { cambiarMes(1); });
+document.getElementById('agHoy').addEventListener('click', function() {
+  const h = new Date();
+  agMes = { anio: h.getFullYear(), mes: h.getMonth() + 1 };
+  agDiaSel = fechaHoyISO();
+  cargarMes();
+});
+
+document.getElementById('agGrid').addEventListener('click', function(e) {
+  const d = e.target.closest('.cal-dia[data-fecha]');
+  if (!d) return;
+  agDiaSel = d.getAttribute('data-fecha');
+  renderCalendario();
+});
+
+document.getElementById('agChipsTipo').addEventListener('click', function(e) {
+  const b = e.target.closest('[data-tipo]');
+  if (!b) return;
+  const t = b.getAttribute('data-tipo');
+  agTiposVisibles[t] = !agTiposVisibles[t];
+  renderChipsTipo();
+  renderCalendario();
+});
+
+document.getElementById('agAlertas').addEventListener('click', function(e) {
+  const a = e.target.closest('[data-ir]');
+  if (a) abrirAgendaModo(a.getAttribute('data-ir'), 'atrasados');
+});
+
+document.getElementById('agDiaPanel').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli[data-idev]');
+  if (t) verEvento(t.getAttribute('data-idev'), '', { tipo: 'calendario' });
+});
+
+// Formulario
+document.getElementById('agfTipo').addEventListener('change', function() {
+  configurarFormPorTipo();
+  if (!agEditandoId) document.getElementById('agTitulo').textContent = tituloNuevo(this.value);
+});
+document.getElementById('agfModalidad').addEventListener('change', actualizarEnlaceVisible);
+document.getElementById('agfConCliente').addEventListener('click', function() { setConReunion(false); });
+document.getElementById('agfConNuevo').addEventListener('click', function() { setConReunion(true); });
+
+document.getElementById('agfBuscarCaso').addEventListener('input', function() {
+  clearTimeout(tmrAgCaso);
+  tmrAgCaso = setTimeout(buscarCasosForm, 350);
+});
+document.getElementById('agfResultadosCaso').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli');
+  if (t && agResultadosCaso[Number(t.getAttribute('data-i'))]) seleccionarCasoForm(agResultadosCaso[Number(t.getAttribute('data-i'))]);
+});
+
+document.getElementById('agfBuscarCliente').addEventListener('input', function() {
+  clearTimeout(tmrAgCli);
+  tmrAgCli = setTimeout(buscarClientesForm, 350);
+});
+document.getElementById('agfResultadosCliente').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli');
+  if (t && agResultadosCli[Number(t.getAttribute('data-i'))]) seleccionarClienteForm(agResultadosCli[Number(t.getAttribute('data-i'))]);
+});
+
+document.getElementById('btnAgfGuardar').addEventListener('click', guardarFormAgenda);
+document.getElementById('btnAgfCancelar').addEventListener('click', function() {
+  if (agEditandoId) verEvento(agEditandoId, '');
+  else volverAgenda();
+});
 
     
   </script>
