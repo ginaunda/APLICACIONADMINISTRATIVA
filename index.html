@@ -15,16 +15,17 @@
 
 
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-  <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
-    OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: "f2cf6b5e-22f1-41c7-ab61-96389bec09d5",
-        serviceWorkerPath: "APLICACIONADMINISTRATIVA/push/onesignal/OneSignalSDKWorker.js",
-        serviceWorkerParam: { scope: "/APLICACIONADMINISTRATIVA/push/onesignal/" }
-      });
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "f2cf6b5e-22f1-41c7-ab61-96389bec09d5",
+      serviceWorkerPath: "/APLICACIONADMINISTRATIVA/push/onesignal/OneSignalSDKWorker.js",
+      serviceWorkerParam: { scope: "/APLICACIONADMINISTRATIVA/push/onesignal/" }
     });
-  </script>
+  });
+</script>
+
 
   
   <style>
@@ -2199,22 +2200,25 @@ document.getElementById('btnNuevoCasoDesdeLista').addEventListener('click', func
 });
 
 
-    // ==================== NOTIFICACIONES PUSH ====================
+ // ==================== NOTIFICACIONES PUSH ====================
 window.OneSignalDeferred = window.OneSignalDeferred || [];
+let pushIdActual = null;
 
 function pushLogin(pushId) {
   if (!pushId) return;
+  pushIdActual = pushId;
   OneSignalDeferred.push(async function(OneSignal) {
-    try { await OneSignal.login(pushId); } catch (e) {}
+    try { await OneSignal.login(pushId); } catch (e) { console.error(e); }
   });
 }
 
-// Importante en equipos compartidos: el siguiente usuario no recibe lo de la anterior
 function pushLogout() {
+  pushIdActual = null;
   OneSignalDeferred.push(async function(OneSignal) {
     try { await OneSignal.logout(); } catch (e) {}
   });
 }
+
 
 function refrescarEstadoPush() {
   const caja = document.getElementById('estadoPush');
