@@ -2196,8 +2196,7 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
       activarSeccionPanel('secClientes');
       verFichaCliente(c.idCliente);
     };
-    document.getElementById('btnEditarCaso').onclick = mostrarEditarCaso;
-    document.getElementById('btnCambiarEstadoCaso').onclick = function() { cambiarEstadoCasoUI(c); };
+   
         document.getElementById('btnEditarCaso').onclick = mostrarEditarCaso;
     document.getElementById('btnCambiarEstadoCaso').onclick = function() { cambiarEstadoCasoUI(c); };
     cont.querySelectorAll('.tab-caso').forEach(function(b) {
@@ -2219,7 +2218,7 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
     cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
     document.getElementById('btnVolverDeCaso').onclick = volverDeFichaCaso;
   }
-
+}
 
 async function cambiarEstadoCasoUI(c) {
   const sel = document.getElementById('selEstadoCaso');
