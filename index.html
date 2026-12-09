@@ -13,6 +13,20 @@
   <meta name="apple-mobile-web-app-title" content="Kluge Law">
   <meta name="theme-color" content="#2c1d18">
 
+
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "f2cf6b5e-22f1-41c7-ab61-96389bec09d5",
+        serviceWorkerPath: "APLICACIONADMINISTRATIVA/push/onesignal/OneSignalSDKWorker.js",
+        serviceWorkerParam: { scope: "/APLICACIONADMINISTRATIVA/push/onesignal/" }
+      });
+    });
+  </script>
+
+  
   <style>
     :root {
       --beige-fondo: #f7f3eb;
@@ -834,6 +848,13 @@
           <div class="titulo-principal" style="text-align:left;">Mi Cuenta</div>
           <div class="subtitulo" style="text-align:left; margin-bottom:14px;">Gestión de sesión y contraseña de la socia.</div>
           <button type="button" id="btnIrCambioPassDesdeCuenta" class="btn-primario" style="width:auto; padding:11px 18px;">Cambiar mi contraseña</button>
+<div class="grupo-form">🔔 Notificaciones</div>
+<div id="estadoPush" class="msg-info" style="display:block;">Revisando...</div>
+<div style="display:flex; gap:10px; flex-wrap:wrap;">
+  <button type="button" id="btnActivarPush" class="btn-primario" style="width:auto; padding:11px 18px; display:none;">Activar notificaciones</button>
+  <button type="button" id="btnProbarPush" class="btn-secundario" style="width:auto; margin-top:0; display:none;">Enviar notificación de prueba</button>
+</div>
+          
         </div>
 
 
@@ -922,6 +943,7 @@
         }
 
        tokenActual = res.token;
+                pushLogin(res.pushId);
         if (res.debeCambiarPassword) {
           mostrarVista('vistaCambioPass');
         } else {
@@ -1211,7 +1233,11 @@ document.querySelectorAll('#menuLateralDesplegable [data-seccion]').forEach(btn 
     if (sec === 'secCasosLista') {
       abrirCasosListaModo(modo || 'activos');
     }
+    if (sec === 'secCuenta') {
+      refrescarEstadoPush();
+    }
 
+    
 
     
     cerrarMenuLateral();
@@ -1231,6 +1257,7 @@ document.getElementById('btnCerrarSesionPanel').addEventListener('click', async 
     tokenActual = null;
   }
   document.getElementById('passLogin').value = '';
+  pushLogout();
   mostrarVista('vistaLogin');
 });
 
@@ -1246,6 +1273,7 @@ function esc(s) {
 async function apiConSesion(action, params) {
   const res = await llamarApi(action, [tokenActual].concat(params || []));
   if (res && res.sesionExpirada) {
+      pushLogout();
     tokenActual = null;
     cerrarMenuLateral();
     document.getElementById('passLogin').value = '';
@@ -2169,6 +2197,88 @@ document.getElementById('btnNuevoCasoDesdeLista').addEventListener('click', func
   activarSeccionPanel('secCasos');
   reiniciarNuevoCaso();
 });
+
+
+    // ==================== NOTIFICACIONES PUSH ====================
+window.OneSignalDeferred = window.OneSignalDeferred || [];
+
+function pushLogin(pushId) {
+  if (!pushId) return;
+  OneSignalDeferred.push(async function(OneSignal) {
+    try { await OneSignal.login(pushId); } catch (e) {}
+  });
+}
+
+// Importante en equipos compartidos: el siguiente usuario no recibe lo de la anterior
+function pushLogout() {
+  OneSignalDeferred.push(async function(OneSignal) {
+    try { await OneSignal.logout(); } catch (e) {}
+  });
+}
+
+function refrescarEstadoPush() {
+  const caja = document.getElementById('estadoPush');
+  const btnAct = document.getElementById('btnActivarPush');
+  const btnPrueba = document.getElementById('btnProbarPush');
+  btnAct.style.display = 'none';
+  btnPrueba.style.display = 'none';
+  caja.textContent = 'Revisando...';
+
+  OneSignalDeferred.push(async function(OneSignal) {
+    try {
+      if (!OneSignal.Notifications.isPushSupported()) {
+        caja.textContent = 'Este navegador no permite notificaciones. En iPhone: abre la app en Safari, toca Compartir → "Añadir a pantalla de inicio" y ábrela desde ese ícono.';
+        return;
+      }
+      const permiso = OneSignal.Notifications.permission;
+      const activa = OneSignal.User.PushSubscription.optedIn;
+
+      if (permiso && activa) {
+        caja.textContent = '✅ Notificaciones activadas en este dispositivo.';
+        btnPrueba.style.display = 'inline-block';
+      } else if (!permiso && typeof Notification !== 'undefined' && Notification.permission === 'denied') {
+        caja.textContent = '🚫 Las notificaciones están bloqueadas. Actívalas en los ajustes del navegador o del teléfono para esta app.';
+      } else {
+        caja.textContent = 'Recibe recordatorios de audiencias y plazos en este dispositivo.';
+        btnAct.style.display = 'inline-block';
+      }
+    } catch (e) {
+      caja.textContent = 'No se pudo revisar el estado de las notificaciones.';
+    }
+  });
+}
+
+document.getElementById('btnActivarPush').addEventListener('click', function() {
+  OneSignalDeferred.push(async function(OneSignal) {
+    try {
+      await OneSignal.Notifications.requestPermission();
+      if (OneSignal.Notifications.permission) await OneSignal.User.PushSubscription.optIn();
+    } catch (e) {}
+    refrescarEstadoPush();
+  });
+});
+
+document.getElementById('btnProbarPush').addEventListener('click', async function() {
+  const btn = this;
+  const caja = document.getElementById('estadoPush');
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
+  try {
+    const res = await apiConSesion('enviarPushPrueba', []);
+    caja.textContent = res.success
+      ? '📨 Prueba enviada. Debe llegarte en unos segundos.'
+      : (res.mensaje || 'No se pudo enviar la prueba.');
+  } catch (e) {
+    caja.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+       btn.textContent = 'Enviar notificación de prueba';
+  }
+});
+
+
+
+    
   </script>
 </body>
 </html>
