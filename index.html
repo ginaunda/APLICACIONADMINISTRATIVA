@@ -439,6 +439,24 @@
 .sp-normal { background: #ececec; color: #555; }
 .sp-ok { background: #e1f2e4; color: #25693a; }
 .sp-gris { background: #ececec; color: #666; }
+
+    /* ---- Actuaciones ---- */
+.linea-tiempo { position: relative; margin-left: 8px; padding-left: 20px; border-left: 2px solid var(--dorado-claro); }
+.lt-item { position: relative; margin-bottom: 16px; }
+.lt-item::before {
+  content: ''; position: absolute; left: -27px; top: 5px; width: 10px; height: 10px;
+  border-radius: 50%; background: var(--dorado); border: 2px solid var(--blanco);
+}
+.lt-item.hito::before { background: #d63a2f; width: 12px; height: 12px; left: -28px; }
+.lt-item.anulada { opacity: 0.5; }
+.lt-fecha { font-size: 11.5px; font-weight: 800; color: var(--oscuro-suave); margin-bottom: 4px; }
+.lt-card { border: 1.5px solid var(--borde); border-radius: 12px; padding: 10px 12px; background: var(--blanco); cursor: pointer; font-size: 14px; }
+.lt-card:active { background: var(--beige-fondo); }
+.chips-sug { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 14px; }
+.chip-sug {
+  border: 1px solid var(--dorado-claro); background: var(--info-bg); border-radius: 999px;
+  padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; color: var(--oscuro);
+}
   </style>
 </head>
 <body>
@@ -583,8 +601,9 @@
 
   <button class="menu-btn menu-grupo" data-sub="subActuaciones">📝 Actuaciones ▾</button>
   <div id="subActuaciones" class="menu-sub">
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Actuaciones · Nueva actuación">• Nueva actuación</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Actuaciones · Historial por caso">• Historial por caso</button>
+   <button class="menu-btn" data-seccion="secActuaciones" data-modo="nueva">• Nueva actuación</button>
+<button class="menu-btn" data-seccion="secActuaciones" data-modo="historial">• Historial</button>
+<button class="menu-btn" data-seccion="secActuaciones" data-modo="porinformar">• Por informar al cliente</button>
   </div>
 
   <button class="menu-btn menu-grupo" data-sub="subDocumentos">📁 Documentos ▾</button>
@@ -1018,7 +1037,129 @@
   <div id="agVistaDetalle" style="display:none;"></div>
 </div>
 
-        
+        <!-- SECCIÓN: ACTUACIONES -->
+<div id="secActuaciones" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+    <div>
+      <div class="titulo-principal" id="actTitulo" style="text-align:left;">Actuaciones</div>
+      <div class="subtitulo" id="actSubtitulo" style="text-align:left; margin-bottom:0;"></div>
+    </div>
+    <button type="button" id="btnActNueva" class="btn-primario" style="width:auto; padding:10px 16px; font-size:13px;">+ Nueva actuación</button>
+  </div>
+
+  <div id="actError" class="msg-error"></div>
+
+  <!-- VISTA: LISTA -->
+  <div id="actVistaLista" style="display:none;">
+    <div id="actResumen" class="resumen-casos"></div>
+    <div class="fila-2">
+      <div class="campo" style="margin-bottom:10px;"><input type="text" id="actBuscar" placeholder="Buscar por título, caso, cliente, proceso..."></div>
+      <div class="campo" style="margin-bottom:10px;"><select id="actFiltroTipo"></select></div>
+    </div>
+    <div id="actListaItems"></div>
+  </div>
+
+  <!-- VISTA: FORMULARIO -->
+  <div id="actVistaForm" style="display:none;">
+    <div id="actfBloqueCaso" class="tarjeta-paso">
+      <div class="grupo-form" style="margin-top:0;">Caso *</div>
+      <div id="actfBuscadorCaso">
+        <div class="campo" style="margin-bottom:10px;">
+          <label for="actfBuscarCaso">Buscar por cliente, N° de proceso o descripción</label>
+          <input type="text" id="actfBuscarCaso" autocomplete="off">
+        </div>
+        <div id="actfResultadosCaso"></div>
+      </div>
+      <div id="actfCasoElegido" style="display:none;"></div>
+    </div>
+
+    <div class="fila-2">
+      <div class="campo"><label for="actfTipo">Tipo *</label><select id="actfTipo"></select></div>
+      <div class="campo"><label for="actfFecha">Fecha en que ocurrió *</label><input type="date" id="actfFecha"></div>
+    </div>
+    <div class="campo"><label for="actfTitulo">¿Qué pasó? (título corto) *</label><input type="text" id="actfTitulo" maxlength="200"></div>
+    <div class="chips-sug" id="actfSugerencias"></div>
+
+    <div class="fila-2">
+      <div class="campo"><label for="actfOrigen">Quién la origina</label><select id="actfOrigen"></select></div>
+      <div class="campo" id="actfBloqueCanal" style="display:none;"><label for="actfCanal">Canal</label><select id="actfCanal"></select></div>
+      <div class="campo"><label for="actfReferencia">Referencia (N° de escrito, oficio, folio)</label><input type="text" id="actfReferencia" maxlength="100"></div>
+    </div>
+
+    <div class="campo"><label for="actfDetalle">Detalle / apuntes</label>
+      <textarea id="actfDetalle" style="min-height:90px;" placeholder="Qué se resolvió, qué se pidió, qué quedó pendiente..."></textarea></div>
+    <div class="campo"><label for="actfEnlace">Enlace al documento (Drive u otro)</label><input type="url" id="actfEnlace" placeholder="https://..."></div>
+
+    <div class="fila-2">
+      <div class="campo"><label for="actfMinutos">Tiempo dedicado (minutos, opcional)</label><input type="text" id="actfMinutos" inputmode="numeric"></div>
+      <div class="campo" style="display:flex; align-items:flex-end;">
+        <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:12px;">
+          <input type="checkbox" id="actfHito" style="width:auto; margin:0;"> ⭐ Hito importante
+        </label>
+      </div>
+    </div>
+
+    <!-- Cliente -->
+    <div class="tarjeta-paso">
+      <div class="grupo-form" style="margin-top:0;">📣 ¿Hay que informar al cliente?</div>
+      <div class="campo"><select id="actfInformar"></select></div>
+      <div class="campo" id="actfBloqueMensaje" style="display:none; margin-bottom:0;">
+        <label for="actfMensajeCliente">Explicación para el cliente (en palabras sencillas, opcional)</label>
+        <textarea id="actfMensajeCliente" style="min-height:70px;" placeholder="Si lo dejas vacío, se usa el título."></textarea>
+      </div>
+    </div>
+
+    <!-- Agenda -->
+    <div class="tarjeta-paso" id="actfBloqueAgendaWrap">
+      <div class="grupo-form" style="margin-top:0;">📅 ¿Genera algo en la agenda?</div>
+      <div class="campo" style="margin-bottom:0;">
+        <select id="actfAgTipo">
+          <option value="">No, nada</option>
+          <option value="Plazo">Sí, un plazo o término</option>
+          <option value="Audiencia">Sí, una audiencia</option>
+        </select>
+      </div>
+      <div id="actfAgDetalle" style="display:none; margin-top:14px;">
+        <div class="fila-2">
+          <div class="campo"><label for="actfAgCategoria">Categoría *</label><select id="actfAgCategoria"></select></div>
+          <div class="campo"><label for="actfAgResp">Responsable</label><select id="actfAgResp"></select></div>
+        </div>
+        <div class="fila-2">
+          <div class="campo"><label for="actfAgFecha" id="actfAgLblFecha">Fecha *</label><input type="date" id="actfAgFecha"></div>
+          <div class="campo"><label for="actfAgHora" id="actfAgLblHora">Hora</label><input type="time" id="actfAgHora"></div>
+        </div>
+        <div class="campo" id="actfAgBloqueNotif" style="display:none;">
+          <label for="actfAgNotif">Fecha de notificación (referencia)</label>
+          <input type="date" id="actfAgNotif">
+          <div class="cli-sub">Tú escribes la fecha límite: el sistema no calcula términos legales.</div>
+        </div>
+        <div id="actfAgBloqueLugar" style="display:none;">
+          <div class="fila-2">
+            <div class="campo"><label for="actfAgModalidad">Modalidad</label><select id="actfAgModalidad"></select></div>
+            <div class="campo"><label for="actfAgLugar">Lugar</label><input type="text" id="actfAgLugar" placeholder="Juzgado, sala..."></div>
+          </div>
+          <div class="campo" id="actfAgBloqueEnlace" style="display:none;"><label for="actfAgEnlace">Enlace de la audiencia</label><input type="url" id="actfAgEnlace" placeholder="https://..."></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Estado del caso -->
+    <div class="tarjeta-paso" id="actfBloqueEstadoCaso">
+      <div class="grupo-form" style="margin-top:0;">⚖️ ¿Cambia el estado del caso?</div>
+      <div class="campo" style="margin-bottom:6px;"><select id="actfEstadoCaso"></select></div>
+      <div class="cli-sub" id="actfEstadoCasoActual"></div>
+    </div>
+
+    <div id="errorActForm" class="msg-error"></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="button" id="btnActfGuardar" class="btn-primario" style="width:auto; padding:12px 22px;">Guardar actuación</button>
+      <button type="button" id="btnActfCancelar" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- VISTA: DETALLE -->
+  <div id="actVistaDetalle" style="display:none;"></div>
+</div>
         <!-- SECCIÓN 2: INICIO -->
         <div id="secInicio" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
           <div class="titulo-principal" style="text-align:left;">Inicio</div>
@@ -1431,6 +1572,9 @@ document.querySelectorAll('#menuLateralDesplegable [data-seccion]').forEach(btn 
       abrirAgendaModo(modo || 'calendario');
     }
 
+        if (sec === 'secActuaciones') {
+      abrirActuacionesModo(modo || 'historial');
+    }
     
     cerrarMenuLateral();
   });
@@ -2048,14 +2192,21 @@ function tarjetaCasoHTML(c) {
   if (c.fechaIngreso) pie.push('Ingreso ' + c.fechaIngreso);
   if (c.honorario !== '' && c.honorario !== null) pie.push('Honorario ' + dinero(c.honorario));
 
+  const activoSinCobro = ESTADOS_VISTA.activos.indexOf(c.estado) >= 0 && c.estado !== 'Terminado';
+
   let prox = '';
   if (c.proxima) {
     const p = c.proxima;
     prox = '<div style="margin-top:8px;">' +
       pillEvento({ abierto: true, tipo: p.tipo, dias: p.dias, hora: p.hora, estado: 'Pendiente' }) +
       ' <span class="cli-sub">' + esc(p.tipo + ' · ' + p.categoria) + '</span></div>';
-  } else if (ESTADOS_VISTA.activos.indexOf(c.estado) >= 0 && c.estado !== 'Terminado') {
+  } else if (activoSinCobro) {
     prox = '<div class="cli-sub" style="margin-top:8px;">⚠️ Sin próxima fecha en la agenda</div>';
+  }
+
+  let sinMov = '';
+  if (activoSinCobro && c.diasSinMovimiento >= DIAS_SIN_MOV_UI) {
+    sinMov = '<div class="cli-sub">🕒 Sin movimiento hace ' + c.diasSinMovimiento + ' días</div>';
   }
 
   return '<div class="tarjeta-cli" data-idcaso="' + esc(c.id) + '">' +
@@ -2064,7 +2215,7 @@ function tarjetaCasoHTML(c) {
     '<div class="cli-sub">👤 ' + esc(c.clienteNombre) + '</div>' +
     (linea ? '<div class="cli-sub">' + esc(linea) + '</div>' : '') +
     '<div style="margin-top:8px;">' + pillEstado(c.estado) + '</div>' +
-    prox +
+    prox + sinMov +
     (pie.length ? '<div class="cli-sub">' + esc(pie.join(' · ')) + '</div>' : '') +
   '</div>';
 }
@@ -2109,7 +2260,6 @@ function volverDeFichaCaso() {
     cargarCasos();
   }
 }
-
 async function verFichaCaso(idCaso, mensajeOk, origen) {
   if (origen) origenFichaCaso = origen;
   activarSeccionPanel('secCasosLista');
@@ -2197,15 +2347,19 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
       verFichaCliente(c.idCliente);
     };
    
-        document.getElementById('btnEditarCaso').onclick = mostrarEditarCaso;
+    document.getElementById('btnEditarCaso').onclick = mostrarEditarCaso;
     document.getElementById('btnCambiarEstadoCaso').onclick = function() { cambiarEstadoCasoUI(c); };
+
+    // --- INICIO DEL BLOQUE ACTUALIZADO ---
     cont.querySelectorAll('.tab-caso').forEach(function(b) {
       b.onclick = function() {
         cont.querySelectorAll('.tab-caso').forEach(function(x) { x.classList.remove('activa'); });
         b.classList.add('activa');
         const tab = b.getAttribute('data-tab');
         const caja = document.getElementById('tabCasoContenido');
-        if (tab === 'Agenda') {
+        if (tab === 'Actuaciones') {
+          cargarActuacionesDeCaso(c, cli, caja);
+        } else if (tab === 'Agenda') {
           cargarAgendaDeCaso(c, cli, caja);
         } else {
           caja.className = 'msg-info';
@@ -2214,11 +2368,15 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
         }
       };
     });
+    cargarActuacionesDeCaso(c, cli, document.getElementById('tabCasoContenido'));
+    // --- FIN DEL BLOQUE ACTUALIZADO ---
+
   } catch (e) {
     cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
     document.getElementById('btnVolverDeCaso').onclick = volverDeFichaCaso;
   }
 }
+
 
 async function cambiarEstadoCasoUI(c) {
   const sel = document.getElementById('selEstadoCaso');
@@ -3246,6 +3404,7 @@ async function verEvento(id, mensajeOk, origen) {
     }
     if (tel) html += '<a href="tel:' + esc(tel) + '" class="btn-secundario" style="display:inline-block; width:auto; margin:0 8px 8px 0; text-decoration:none;">📞 Llamar</a>';
     if (e.caso) html += '<button type="button" class="btn-secundario" id="btnAgVerCaso" style="width:auto; margin:0 8px 8px 0;">⚖️ Ver caso</button>';
+        if (e.caso && e.tipo !== 'Plazo') html += '<button type="button" class="btn-secundario" id="btnAgActuacion" style="width:auto; margin:0 8px 8px 0;">📝 Registrar actuación</button>';
     if (!e.cliente && e.prospectoNombre) html += '<button type="button" class="btn-secundario" id="btnAgConvertir" style="width:auto; margin:0 8px 8px 0;">➕ Convertir en cliente</button>';
     html += '</div>';
 
@@ -3314,6 +3473,8 @@ async function verEvento(id, mensajeOk, origen) {
     };
     const bv = document.getElementById('btnAgConvertir');
     if (bv) bv.onclick = function() { convertirEnCliente(e); };
+        const ba = document.getElementById('btnAgActuacion');
+    if (ba) ba.onclick = function() { actuacionDesdeEvento(e); };
   } catch (err) {
     cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(err.message) + '</div>';
     document.getElementById('btnAgVolver').onclick = volverAgenda;
@@ -3521,7 +3682,760 @@ document.getElementById('btnAgfCancelar').addEventListener('click', function() {
   else volverAgenda();
 });
 
-    
+
+    // ==================== ACTUACIONES ====================
+const ICONO_ACT = {
+  'Escrito presentado': '📄', 'Notificación recibida': '📬', 'Resolución o auto': '🏛️', 'Sentencia': '⚖️',
+  'Audiencia o diligencia realizada': '🗣️', 'Comunicación con el cliente': '💬',
+  'Documento recibido del cliente': '📎', 'Revisión del expediente': '🔎', 'Gestión o trámite': '🧾', 'Otra': '📝'
+};
+const ORIGEN_POR_TIPO = {
+  'Escrito presentado': 'Nuestra firma', 'Notificación recibida': 'Juzgado / Fiscalía',
+  'Resolución o auto': 'Juzgado / Fiscalía', 'Sentencia': 'Juzgado / Fiscalía',
+  'Audiencia o diligencia realizada': 'Juzgado / Fiscalía', 'Comunicación con el cliente': 'Nuestra firma',
+  'Documento recibido del cliente': 'Cliente', 'Revisión del expediente': 'Nuestra firma', 'Gestión o trámite': 'Nuestra firma'
+};
+const INFORMAR_POR_TIPO = {
+  'Escrito presentado': 'Pendiente', 'Notificación recibida': 'Pendiente', 'Resolución o auto': 'Pendiente',
+  'Sentencia': 'Pendiente', 'Audiencia o diligencia realizada': 'Pendiente'
+};
+const TIPOS_QUE_NOTIFICAN_UI = ['Notificación recibida', 'Resolución o auto', 'Sentencia'];
+const ETIQUETA_INFORMAR = { 'No aplica': 'No hace falta', 'Pendiente': 'Sí, queda pendiente de informar', 'Informado': 'Ya se le informó' };
+const DIAS_SIN_MOV_UI = 30;
+
+let actConfig = null;
+let actConfigToken = null;
+let actVista = 'recientes';
+let actOrigen = { tipo: 'lista' };
+let actEditandoId = null;
+let actCasoElegido = null;
+let actResultadosCaso = [];
+let actInformarTocado = false;
+let actOrigenTocado = false;
+let actEstadoCasoTocado = false;
+let seqActLista = 0, seqActCaso = 0;
+let tmrActBuscar = null, tmrActCaso = null;
+
+// ---------- Ayudas ----------
+function diasDesde(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m) return 0;
+  const h = fechaHoyISO().split('-');
+  return Math.round((Date.UTC(+h[0], +h[1] - 1, +h[2]) - Date.UTC(+m[1], +m[2] - 1, +m[3])) / 86400000);
+}
+
+function fmtMinutos(min) {
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? (h + ' h' + (m ? ' ' + m + ' min' : '')) : (m + ' min');
+}
+
+function opcionesHTML(lista) {
+  return lista.map(function(x) { return '<option>' + esc(x) + '</option>'; }).join('');
+}
+
+function mensajeInformeCliente(a) {
+  const nombre = a.cliente ? a.cliente.nombre : '';
+  const caso = a.caso ? ' sobre su caso «' + a.caso.descripcion + '»' : '';
+  const que = (a.mensajeCliente || a.titulo).replace(/[.\s]+$/, '');
+  return 'Buen día ' + nombre + '. Le informamos' + caso + ' (' + fechaLarga(a.fecha) + '): ' + que +
+    '. Cualquier consulta, estamos atentos. ' + NOMBRE_FIRMA_UI;
+}
+
+function urlWhatsappActuacion(a) {
+  const wa = telefonoWa(a.cliente ? (a.cliente.whatsapp || a.cliente.telefono) : '');
+  return wa ? 'https://wa.me/' + wa + '?text=' + encodeURIComponent(mensajeInformeCliente(a)) : '';
+}
+
+function pillInformar(a) {
+  if (a.estado !== 'Vigente') return '<span class="estado-pill sp-gris">Anulada</span>';
+  if (a.informar === 'Pendiente') return '<span class="estado-pill sp-urgente">📣 Por informar al cliente</span>';
+  if (a.informar === 'Informado') return '<span class="estado-pill sp-ok">Cliente informado' + (a.fechaInformado ? ' · ' + esc(a.fechaInformado) : '') + '</span>';
+  return '';
+}
+
+function tarjetaActuacionHTML(a, conAcciones) {
+  const hito = a.prioridad === 'Alta';
+  const quien = a.caso ? '⚖️ ' + a.caso.descripcion + (a.cliente ? ' · ' + a.cliente.nombre : '') : '';
+  let acciones = '';
+  if (conAcciones && a.estado === 'Vigente' && a.informar === 'Pendiente') {
+    const url = urlWhatsappActuacion(a);
+    acciones = '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">' +
+      (url ? '<a href="' + esc(url) + '" target="_blank" rel="noopener" class="btn-secundario" style="display:inline-block; width:auto; margin:0; padding:8px 12px; text-decoration:none;">💬 Informar</a>' : '') +
+      '<button type="button" class="btn-secundario" data-informado="' + esc(a.id) + '" style="width:auto; margin:0; padding:8px 12px;">✅ Ya informado</button></div>';
+  }
+  return '<div class="tarjeta-cli" data-idact="' + esc(a.id) + '">' +
+    '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+      '<strong>' + (ICONO_ACT[a.tipo] || '📝') + ' ' + (hito ? '⭐ ' : '') + esc(a.titulo) + '</strong>' +
+      '<span class="id-chip">' + esc(a.id) + '</span></div>' +
+    '<div class="cli-sub">📅 ' + esc(fechaLarga(a.fecha)) + ' · ' + esc([a.tipo, a.origen].filter(Boolean).join(' · ')) + '</div>' +
+    (quien ? '<div class="cli-sub">' + esc(quien) + '</div>' : '') +
+    '<div style="margin-top:6px;">' + pillInformar(a) + '</div>' + acciones +
+  '</div>';
+}
+
+function itemLineaTiempoHTML(a) {
+  const hito = a.prioridad === 'Alta';
+  const resumen = a.detalle ? (a.detalle.length > 140 ? a.detalle.slice(0, 140) + '…' : a.detalle) : '';
+  return '<div class="lt-item' + (hito ? ' hito' : '') + '">' +
+    '<div class="lt-fecha">' + esc(fechaLarga(a.fecha)) + '</div>' +
+    '<div class="lt-card" data-idact="' + esc(a.id) + '">' +
+      '<strong>' + (ICONO_ACT[a.tipo] || '📝') + ' ' + (hito ? '⭐ ' : '') + esc(a.titulo) + '</strong>' +
+      '<div class="cli-sub">' + esc([a.tipo, a.origen, a.canal, a.referencia].filter(Boolean).join(' · ')) + '</div>' +
+      (resumen ? '<div class="cli-sub">' + esc(resumen) + '</div>' : '') +
+      '<div style="margin-top:6px;">' + pillInformar(a) +
+        (a.minutos !== '' ? ' <span class="cli-sub">⏱ ' + esc(a.minutos) + ' min</span>' : '') + '</div>' +
+    '</div></div>';
+}
+
+// ---------- Configuración y vistas ----------
+function mostrarErrorAct(msg) {
+  const e = document.getElementById('actError');
+  e.textContent = msg;
+  e.style.display = 'block';
+}
+function limpiarErrorAct() { document.getElementById('actError').style.display = 'none'; }
+
+function poblarSelectsAct() {
+  document.getElementById('actfTipo').innerHTML = '<option value="">Seleccionar...</option>' + opcionesHTML(actConfig.tipos);
+  document.getElementById('actFiltroTipo').innerHTML = '<option value="">Todos los tipos</option>' + opcionesHTML(actConfig.tipos);
+  document.getElementById('actfOrigen').innerHTML = '<option value="">(sin especificar)</option>' + opcionesHTML(actConfig.origenes);
+  document.getElementById('actfCanal').innerHTML = opcionesHTML(actConfig.canales);
+  document.getElementById('actfInformar').innerHTML = actConfig.informar.map(function(x) {
+    return '<option value="' + esc(x) + '">' + esc(ETIQUETA_INFORMAR[x] || x) + '</option>';
+  }).join('');
+  document.getElementById('actfEstadoCaso').innerHTML = '<option value="">No cambiar</option>' + opcionesHTML(actConfig.estadosCaso);
+  document.getElementById('actfAgModalidad').innerHTML = opcionesHTML(actConfig.modalidades);
+  document.getElementById('actfAgResp').innerHTML = actConfig.responsables.map(function(r) {
+    return '<option value="' + esc(r.correo) + '">' + esc(r.nombre) + '</option>';
+  }).join('');
+  if (actConfig.miCorreo) document.getElementById('actfAgResp').value = actConfig.miCorreo;
+}
+
+async function asegurarConfigActuaciones() {
+  if (actConfig && actConfigToken === tokenActual) return true;
+  const res = await apiConSesion('configActuaciones', []);
+  if (!res.success) {
+    if (!res.sesionExpirada) mostrarErrorAct(res.mensaje || 'No se pudo cargar el módulo.');
+    return false;
+  }
+  actConfig = res;
+  actConfigToken = tokenActual;
+  poblarSelectsAct();
+  return true;
+}
+
+function actMostrar(vista, titulo, sub) {
+  ['lista', 'form', 'detalle'].forEach(function(n) {
+    document.getElementById('actVista' + n.charAt(0).toUpperCase() + n.slice(1)).style.display = (n === vista) ? 'block' : 'none';
+  });
+  document.getElementById('btnActNueva').style.display = (vista === 'lista') ? 'inline-block' : 'none';
+  let t = titulo, s = sub;
+  if (t === undefined) {
+    if (actVista === 'porInformar') { t = 'Por informar al cliente'; s = 'Actuaciones que el cliente todavía no sabe. Lo más antiguo va primero.'; }
+    else { t = 'Historial de actuaciones'; s = 'Todo lo que pasa en los casos, lo más reciente primero.'; }
+  }
+  document.getElementById('actTitulo').textContent = t || '';
+  document.getElementById('actSubtitulo').textContent = s || '';
+  window.scrollTo({ top: 0 });
+}
+
+async function abrirActuacionesModo(modo) {
+  limpiarErrorAct();
+  const ok = await asegurarConfigActuaciones();
+  if (!ok) return;
+  if (modo === 'nueva') { abrirFormActuacion({ origen: { tipo: 'lista' } }); return; }
+  actVista = (modo === 'porinformar') ? 'porInformar' : 'recientes';
+  abrirListaActuaciones();
+}
+
+function volverActuacion() {
+  if (actOrigen.tipo === 'caso') {
+    activarSeccionPanel('secCasosLista');
+    verFichaCaso(actOrigen.idCaso, '');
+    return;
+  }
+  if (actOrigen.tipo === 'agenda') {
+    verEvento(actOrigen.idEvento, '');
+    return;
+  }
+  activarSeccionPanel('secActuaciones');
+  abrirListaActuaciones();
+}
+
+// ---------- Lista ----------
+function abrirListaActuaciones() {
+  document.getElementById('actBuscar').value = '';
+  document.getElementById('actFiltroTipo').value = '';
+  actMostrar('lista');
+  cargarListaActuaciones();
+}
+
+function renderResumenAct(r) {
+  const defs = [
+    ['recientes', 'Últimos 30 días', r.recientes],
+    ['porInformar', '📣 Por informar', r.porInformar],
+    ['hitos', '⭐ Hitos', r.hitos],
+    ['todas', 'Todas', r.todas],
+    ['anuladas', 'Anuladas', r.anuladas]
+  ];
+  document.getElementById('actResumen').innerHTML = defs.map(function(d) {
+    return '<div class="chip-resumen' + (actVista === d[0] ? ' activo' : '') + '" data-vista="' + d[0] + '">' +
+      '<div class="num">' + d[2] + '</div><div class="etq">' + d[1] + '</div></div>';
+  }).join('');
+}
+
+async function cargarListaActuaciones() {
+  const mi = ++seqActLista;
+  const cont = document.getElementById('actListaItems');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  try {
+    const res = await apiConSesion('listarActuaciones', [{
+      vista: actVista,
+      texto: document.getElementById('actBuscar').value.trim(),
+      tipo: document.getElementById('actFiltroTipo').value
+    }]);
+    if (mi !== seqActLista) return;
+    if (!res.success) {
+      cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      return;
+    }
+    renderResumenAct(res.resumen);
+    if (!res.actuaciones.length) {
+      cont.innerHTML = '<div class="msg-info" style="display:block;">' +
+        (actVista === 'porInformar' ? '🎉 No tienes actuaciones pendientes de informar al cliente.' : 'No hay actuaciones con este filtro.') + '</div>';
+      return;
+    }
+    cont.innerHTML = res.actuaciones.map(function(a) { return tarjetaActuacionHTML(a, actVista === 'porInformar'); }).join('') +
+      (res.truncado ? '<div class="cli-sub">Mostrando las primeras 300. Usa el buscador para acotar.</div>' : '');
+  } catch (e) {
+    if (mi === seqActLista) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// ---------- Formulario ----------
+function actualizarBloqueInformar() {
+  document.getElementById('actfBloqueMensaje').style.display =
+    document.getElementById('actfInformar').value === 'No aplica' ? 'none' : 'block';
+}
+
+function actualizarEnlaceAgAct() {
+  const t = document.getElementById('actfAgTipo').value;
+  document.getElementById('actfAgBloqueEnlace').style.display =
+    (t === 'Audiencia' && document.getElementById('actfAgModalidad').value === 'Telemática') ? 'block' : 'none';
+}
+
+function configurarBloqueAgendaAct() {
+  const t = document.getElementById('actfAgTipo').value;
+  document.getElementById('actfAgDetalle').style.display = t ? 'block' : 'none';
+  if (!t) return;
+  const esPlazo = t === 'Plazo';
+  const cats = esPlazo ? actConfig.categoriasPlazo : actConfig.categoriasAudiencia;
+  document.getElementById('actfAgCategoria').innerHTML = '<option value="">Seleccionar...</option>' + opcionesHTML(cats);
+  document.getElementById('actfAgLblFecha').textContent = esPlazo ? 'Fecha límite *' : 'Fecha de la audiencia *';
+  document.getElementById('actfAgLblHora').textContent = esPlazo ? 'Hora límite (opcional)' : 'Hora *';
+  document.getElementById('actfAgBloqueNotif').style.display = esPlazo ? 'block' : 'none';
+  document.getElementById('actfAgBloqueLugar').style.display = esPlazo ? 'none' : 'block';
+  if (esPlazo && !document.getElementById('actfAgNotif').value &&
+      TIPOS_QUE_NOTIFICAN_UI.indexOf(document.getElementById('actfTipo').value) >= 0) {
+    document.getElementById('actfAgNotif').value = document.getElementById('actfFecha').value;
+  }
+  if (!esPlazo && actCasoElegido && actCasoElegido.juzgado && !document.getElementById('actfAgLugar').value.trim()) {
+    document.getElementById('actfAgLugar').value = actCasoElegido.juzgado;
+  }
+  actualizarEnlaceAgAct();
+}
+
+function configurarFormActPorTipo(aplicarDefaults) {
+  const tipo = document.getElementById('actfTipo').value;
+  document.getElementById('actfBloqueCanal').style.display = (tipo === 'Comunicación con el cliente') ? 'block' : 'none';
+  const sug = (actConfig.sugerencias[tipo] || []);
+  document.getElementById('actfSugerencias').innerHTML = sug.map(function(s) {
+    return '<button type="button" class="chip-sug" data-s="' + esc(s) + '">' + esc(s) + '</button>';
+  }).join('');
+
+  if (aplicarDefaults) {
+    if (!actOrigenTocado) document.getElementById('actfOrigen').value = ORIGEN_POR_TIPO[tipo] || '';
+    if (!actInformarTocado) document.getElementById('actfInformar').value = INFORMAR_POR_TIPO[tipo] || 'No aplica';
+    if (!actEstadoCasoTocado && !actEditandoId) document.getElementById('actfEstadoCaso').value = (tipo === 'Sentencia') ? 'Con sentencia' : '';
+    actualizarBloqueInformar();
+  }
+}
+
+function limpiarFormAct() {
+  ['actfBuscarCaso', 'actfTitulo', 'actfReferencia', 'actfDetalle', 'actfEnlace', 'actfMinutos', 'actfMensajeCliente',
+   'actfAgFecha', 'actfAgHora', 'actfAgNotif', 'actfAgLugar', 'actfAgEnlace'
+  ].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('actfResultadosCaso').innerHTML = '';
+  document.getElementById('actfCasoElegido').style.display = 'none';
+  document.getElementById('actfBuscadorCaso').style.display = 'block';
+  document.getElementById('actfEstadoCasoActual').textContent = '';
+  document.getElementById('actfTipo').value = '';
+  document.getElementById('actfFecha').value = fechaHoyISO();
+  document.getElementById('actfFecha').max = fechaHoyISO();
+  document.getElementById('actfOrigen').value = '';
+  document.getElementById('actfHito').checked = false;
+  document.getElementById('actfInformar').value = 'No aplica';
+  document.getElementById('actfAgTipo').value = '';
+  document.getElementById('actfEstadoCaso').value = '';
+  document.getElementById('errorActForm').style.display = 'none';
+  actInformarTocado = false;
+  actOrigenTocado = false;
+  actEstadoCasoTocado = false;
+  configurarFormActPorTipo(false);
+  actualizarBloqueInformar();
+  configurarBloqueAgendaAct();
+}
+
+function seleccionarCasoAct(c, bloqueado) {
+  actCasoElegido = c;
+  const el = document.getElementById('actfCasoElegido');
+  el.innerHTML =
+    '<div class="cliente-confirmado">' +
+      '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+        '<strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+      '<div class="cli-sub">👤 ' + esc(c.clienteNombre || '') + (c.clienteIdentificacion ? ' · ' + esc(c.clienteIdentificacion) : '') + '</div>' +
+      '<div class="cli-sub">' + esc([c.materia, c.numeroProceso, c.juzgado].filter(Boolean).join(' · ')) + '</div>' +
+    '</div>' +
+    (bloqueado ? '' : '<button type="button" class="btn-secundario" id="btnActfCambiarCaso" style="width:auto; margin-top:10px;">Cambiar caso</button>');
+  el.style.display = 'block';
+  document.getElementById('actfBuscadorCaso').style.display = 'none';
+  if (!bloqueado) {
+    document.getElementById('btnActfCambiarCaso').onclick = function() {
+      actCasoElegido = null;
+      el.style.display = 'none';
+      document.getElementById('actfBuscadorCaso').style.display = 'block';
+      document.getElementById('actfEstadoCasoActual').textContent = '';
+    };
+  }
+  document.getElementById('actfEstadoCasoActual').textContent = c.estado ? 'Estado actual del caso: ' + c.estado : '';
+  configurarBloqueAgendaAct();
+}
+
+async function buscarCasosAct() {
+  const mi = ++seqActCaso;
+  const cont = document.getElementById('actfResultadosCaso');
+  const texto = document.getElementById('actfBuscarCaso').value.trim();
+  if (texto.length < 2) { cont.innerHTML = ''; return; }
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Buscando...</div>';
+  try {
+    const res = await apiConSesion('buscarCasosParaAgenda', [texto]);
+    if (mi !== seqActCaso) return;
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    if (!res.casos.length) { cont.innerHTML = '<div class="msg-info" style="display:block;">No se encontró ningún caso activo con eso.</div>'; return; }
+    actResultadosCaso = res.casos;
+    cont.innerHTML = res.casos.map(function(c, i) {
+      return '<div class="tarjeta-cli" data-i="' + i + '">' +
+        '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;">' +
+          '<strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+        '<div class="cli-sub">👤 ' + esc(c.clienteNombre) + '</div>' +
+        '<div class="cli-sub">' + esc([c.materia, c.numeroProceso].filter(Boolean).join(' · ')) + '</div></div>';
+    }).join('');
+  } catch (e) {
+    if (mi === seqActCaso) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// opts: { caso, prefill, editar, origen }
+async function abrirFormActuacion(opts) {
+  opts = opts || {};
+  activarSeccionPanel('secActuaciones');
+  limpiarErrorAct();
+  const ok = await asegurarConfigActuaciones();
+  if (!ok) return;
+
+  const ed = opts.editar || null;
+  actEditandoId = ed ? ed.id : null;
+  if (!ed) actOrigen = opts.origen || { tipo: 'lista' };
+  actCasoElegido = null;
+  limpiarFormAct();
+
+  document.getElementById('actfBloqueAgendaWrap').style.display = ed ? 'none' : 'block';
+  document.getElementById('actfBloqueEstadoCaso').style.display = ed ? 'none' : 'block';
+  actMostrar('form', ed ? 'Editar actuación' : 'Nueva actuación', 'Los campos con * son obligatorios.');
+
+  if (opts.caso) seleccionarCasoAct(opts.caso, false);
+
+  if (opts.prefill) {
+    const p = opts.prefill;
+    if (p.tipo) { document.getElementById('actfTipo').value = p.tipo; configurarFormActPorTipo(true); }
+    if (p.fecha) document.getElementById('actfFecha').value = p.fecha;
+    if (p.titulo) document.getElementById('actfTitulo').value = p.titulo;
+    if (p.detalle) document.getElementById('actfDetalle').value = p.detalle;
+    if (p.canal) document.getElementById('actfCanal').value = p.canal;
+  }
+
+  if (ed) {
+    document.getElementById('actfTipo').value = ed.tipo;
+    configurarFormActPorTipo(false);
+    document.getElementById('actfFecha').value = ed.fecha;
+    document.getElementById('actfTitulo').value = ed.titulo;
+    document.getElementById('actfDetalle').value = ed.detalle;
+    document.getElementById('actfOrigen').value = ed.origen;
+    if (ed.canal) document.getElementById('actfCanal').value = ed.canal;
+    document.getElementById('actfReferencia').value = ed.referencia;
+    document.getElementById('actfEnlace').value = ed.enlace;
+    document.getElementById('actfMinutos').value = ed.minutos === '' ? '' : String(ed.minutos);
+    document.getElementById('actfHito').checked = (ed.prioridad === 'Alta');
+    document.getElementById('actfInformar').value = ed.informar;
+    document.getElementById('actfMensajeCliente').value = ed.mensajeCliente;
+    actInformarTocado = true;
+    actOrigenTocado = true;
+    actualizarBloqueInformar();
+    if (ed.caso) {
+      seleccionarCasoAct({
+        id: ed.caso.id, descripcion: ed.caso.descripcion, materia: ed.caso.materia,
+        numeroProceso: ed.caso.numeroProceso, juzgado: ed.caso.juzgado, estado: ed.caso.estado,
+        clienteNombre: ed.cliente ? ed.cliente.nombre : '',
+        clienteIdentificacion: ed.cliente ? ed.cliente.identificacion : ''
+      }, true);
+    }
+  }
+}
+
+function enviarActuacion(datos) {
+  return actEditandoId
+    ? apiConSesion('editarActuacion', [actEditandoId, datos])
+    : apiConSesion('guardarActuacion', [datos]);
+}
+
+async function guardarFormActuacion() {
+  const btn = document.getElementById('btnActfGuardar');
+  const err = document.getElementById('errorActForm');
+  err.style.display = 'none';
+
+  function mostrarError(msg) {
+    err.textContent = msg;
+    err.style.display = 'block';
+    err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  const v = function(id) { return document.getElementById(id).value.trim(); };
+  if (!actCasoElegido) return mostrarError('Elige el caso.');
+  const tipo = v('actfTipo');
+  if (!tipo) return mostrarError('Elige el tipo de actuación.');
+
+  const datos = {
+    idCaso: actCasoElegido.id,
+    tipo: tipo,
+    fecha: v('actfFecha'),
+    titulo: v('actfTitulo'),
+    detalle: v('actfDetalle'),
+    origen: v('actfOrigen'),
+    canal: v('actfCanal'),
+    referencia: v('actfReferencia'),
+    enlace: v('actfEnlace'),
+    prioridad: document.getElementById('actfHito').checked ? 'Alta' : 'Normal',
+    minutos: v('actfMinutos'),
+    informar: v('actfInformar'),
+    mensajeCliente: v('actfMensajeCliente'),
+    estadoCaso: '',
+    agenda: null,
+    confirmarChoque: false
+  };
+
+  if (!datos.fecha) return mostrarError('Pon la fecha en que ocurrió.');
+  if (!datos.titulo) return mostrarError('Escribe un título corto de lo que pasó.');
+  if (datos.enlace && !/^https?:\/\/\S+$/i.test(datos.enlace)) return mostrarError('El enlace debe empezar con http:// o https://');
+
+  if (!actEditandoId) {
+    datos.estadoCaso = v('actfEstadoCaso');
+    const agTipo = v('actfAgTipo');
+    if (agTipo) {
+      const a = {
+        tipo: agTipo, categoria: v('actfAgCategoria'), fecha: v('actfAgFecha'), hora: v('actfAgHora'),
+        fechaNotificacion: v('actfAgNotif'), modalidad: v('actfAgModalidad'), lugar: v('actfAgLugar'),
+        enlace: v('actfAgEnlace'), responsable: v('actfAgResp')
+      };
+      if (!a.categoria) return mostrarError('En la agenda: elige la categoría.');
+      if (!a.fecha) return mostrarError(agTipo === 'Plazo' ? 'En la agenda: pon la fecha límite.' : 'En la agenda: pon la fecha de la audiencia.');
+      if (agTipo === 'Audiencia' && !a.hora) return mostrarError('En la agenda: pon la hora de la audiencia.');
+      if (a.enlace && !/^https?:\/\/\S+$/i.test(a.enlace)) return mostrarError('El enlace de la audiencia debe empezar con http:// o https://');
+      datos.agenda = a;
+    }
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    let res = await enviarActuacion(datos);
+    if (!res.success && res.choque) {
+      if (!confirm(res.mensaje + '\n\n¿Guardar de todos modos?')) return;
+      datos.confirmarChoque = true;
+      res = await enviarActuacion(datos);
+    }
+    if (!res.success) {
+      if (!res.sesionExpirada) mostrarError(res.mensaje || 'No se pudo guardar.');
+      return;
+    }
+    verActuacion(actEditandoId || res.idActuacion, res.mensaje);
+  } catch (e) {
+    mostrarError(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar actuación';
+  }
+}
+
+// ---------- Detalle ----------
+async function verActuacion(id, mensajeOk, origen) {
+  if (origen) actOrigen = origen;
+  activarSeccionPanel('secActuaciones');
+  limpiarErrorAct();
+  const ok = await asegurarConfigActuaciones();
+  if (!ok) return;
+  actMostrar('detalle', 'Detalle de la actuación', '');
+
+  const cont = document.getElementById('actVistaDetalle');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  const volver = '<button type="button" class="btn-secundario" id="btnActVolver" style="width:auto; margin:0 0 14px;">← Volver</button>';
+
+  try {
+    const res = await apiConSesion('obtenerActuacion', [id]);
+    if (!res.success) {
+      cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      document.getElementById('btnActVolver').onclick = volverActuacion;
+      return;
+    }
+
+    const a = res.actuacion;
+    const vigente = a.estado === 'Vigente';
+    const urlWa = urlWhatsappActuacion(a);
+
+    let html = volver;
+    if (mensajeOk) html += '<div class="msg-info" style="display:block;">✅ ' + esc(mensajeOk) + '</div>';
+    html += '<div style="font-size:18px; font-weight:800;">' + (ICONO_ACT[a.tipo] || '📝') + ' ' + (a.prioridad === 'Alta' ? '⭐ ' : '') + esc(a.titulo) + '</div>';
+    html += '<div class="subtitulo" style="text-align:left; margin:4px 0 10px;">' + esc(a.tipo) + ' · ID ' + esc(a.id) + '</div>';
+    html += '<div style="margin-bottom:12px;">' + pillInformar(a) + '</div>';
+
+    html += '<div style="margin-bottom:6px;">';
+    if (a.caso) html += '<button type="button" class="btn-secundario" id="btnActVerCaso" style="width:auto; margin:0 8px 8px 0;">⚖️ Ver caso</button>';
+    if (urlWa && vigente) html += '<a href="' + esc(urlWa) + '" target="_blank" rel="noopener" class="btn-secundario" style="display:inline-block; width:auto; margin:0 8px 8px 0; text-decoration:none;">💬 Informar al cliente</a>';
+    if (vigente && a.informar === 'Pendiente') html += '<button type="button" class="btn-secundario" id="btnActInformado" style="width:auto; margin:0 8px 8px 0;">✅ Marcar como informado</button>';
+    if (vigente && a.informar === 'Informado') html += '<button type="button" class="btn-secundario" id="btnActPendiente" style="width:auto; margin:0 8px 8px 0;">↩️ Volver a pendiente</button>';
+    if (/^https?:\/\//i.test(a.enlace)) html += '<a href="' + esc(a.enlace) + '" target="_blank" rel="noopener" class="btn-secundario" style="display:inline-block; width:auto; margin:0 8px 8px 0; text-decoration:none;">🔗 Abrir documento</a>';
+    if (res.evento) html += '<button type="button" class="btn-secundario" id="btnActVerEvento" style="width:auto; margin:0 8px 8px 0;">📅 Ver en la agenda</button>';
+    html += '</div>';
+
+    html += filaFicha('Fecha', fechaLarga(a.fecha));
+    html += filaFicha('Tipo', a.tipo);
+    html += filaFicha('Origen', a.origen);
+    html += filaFicha('Canal', a.canal);
+    html += filaFicha('Referencia', a.referencia);
+    if (a.caso) {
+      html += filaFicha('Caso', a.caso.descripcion + ' (' + a.caso.id + ')');
+      html += filaFicha('N° de proceso', a.caso.numeroProceso);
+      html += filaFicha('Juzgado', a.caso.juzgado);
+    }
+    html += filaFicha('Cliente', a.cliente ? a.cliente.nombre : '');
+    html += filaFicha('Tiempo dedicado', a.minutos === '' ? '' : fmtMinutos(a.minutos));
+    if (a.informar === 'Informado') html += filaFicha('Informado', [a.fechaInformado, a.informadoPor].filter(Boolean).join(' · '));
+    if (res.evento) html += filaFicha('Generó en la agenda', res.evento.tipo + ' · ' + res.evento.categoria + ' · ' + fechaLarga(res.evento.fecha) + (res.evento.hora ? ' ' + res.evento.hora : ''));
+    html += filaFicha('Registrada', [a.fechaRegistro, a.registradoPor].filter(Boolean).join(' · '));
+
+    if (a.detalle) html += '<div class="grupo-form">Detalle</div><div class="cli-sub" style="white-space:pre-wrap; font-size:13.5px; color:var(--oscuro);">' + esc(a.detalle) + '</div>';
+    if (a.mensajeCliente) html += '<div class="grupo-form">Explicación para el cliente</div><div class="cli-sub" style="white-space:pre-wrap; font-size:13.5px; color:var(--oscuro);">' + esc(a.mensajeCliente) + '</div>';
+
+    if (vigente) {
+      html += '<div class="grupo-form">Anular</div><div class="tarjeta-paso">' +
+        '<div class="campo" style="margin-bottom:10px;"><label for="actMotivoAnular">Motivo (opcional)</label>' +
+          '<input type="text" id="actMotivoAnular" maxlength="300" placeholder="Ej. la registré en el caso equivocado"></div>' +
+        '<button type="button" class="btn-secundario" id="btnActAnular" style="width:auto; margin:0;">🗑 Anular actuación</button>' +
+        '<div class="cli-sub" style="margin-top:8px;">No se borra: queda guardada en "Anuladas" y se puede restaurar.</div>' +
+        '<div id="errActAnular" class="msg-error" style="margin:10px 0 0;"></div></div>';
+      html += '<div style="margin-top:16px;"><button type="button" class="btn-secundario" id="btnActEditar" style="width:auto; margin-top:0;">✏️ Editar</button></div>';
+    } else {
+      html += '<div class="msg-info" style="display:block; margin-top:14px;">Esta actuación está anulada' + (a.motivoAnulacion ? ': ' + esc(a.motivoAnulacion) : '') + '.</div>' +
+        '<button type="button" class="btn-secundario" id="btnActRestaurar" style="width:auto; margin-top:0;">♻️ Restaurar</button>' +
+        '<div id="errActAnular" class="msg-error" style="margin:10px 0 0;"></div>';
+    }
+
+    cont.innerHTML = html;
+
+    document.getElementById('btnActVolver').onclick = volverActuacion;
+    const bc = document.getElementById('btnActVerCaso');
+    if (bc) bc.onclick = function() {
+      activarSeccionPanel('secCasosLista');
+      verFichaCaso(a.caso.id, '', { tipo: 'lista' });
+    };
+    const be = document.getElementById('btnActVerEvento');
+    if (be) be.onclick = function() { verEvento(res.evento.id, '', { tipo: 'lista' }); };
+    const bi = document.getElementById('btnActInformado');
+    if (bi) bi.onclick = function() { cambiarInformeUI(a.id, 'Informado'); };
+    const bp = document.getElementById('btnActPendiente');
+    if (bp) bp.onclick = function() { cambiarInformeUI(a.id, 'Pendiente'); };
+    const bed = document.getElementById('btnActEditar');
+    if (bed) bed.onclick = function() { abrirFormActuacion({ editar: a }); };
+    const ban = document.getElementById('btnActAnular');
+    if (ban) ban.onclick = function() { anularActuacionUI(a, 'Anulada'); };
+    const bre = document.getElementById('btnActRestaurar');
+    if (bre) bre.onclick = function() { anularActuacionUI(a, 'Vigente'); };
+  } catch (e) {
+    cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+    document.getElementById('btnActVolver').onclick = volverActuacion;
+  }
+}
+
+async function cambiarInformeUI(id, nuevo) {
+  try {
+    const res = await apiConSesion('cambiarInformeActuacion', [id, nuevo]);
+    if (!res.success) {
+      if (!res.sesionExpirada) mostrarErrorAct(res.mensaje || 'No se pudo actualizar.');
+      return;
+    }
+    verActuacion(id, res.mensaje);
+  } catch (e) {
+    mostrarErrorAct(e.message);
+  }
+}
+
+async function anularActuacionUI(a, estado) {
+  const err = document.getElementById('errActAnular');
+  err.style.display = 'none';
+  const motivoEl = document.getElementById('actMotivoAnular');
+  const motivo = motivoEl ? motivoEl.value.trim() : '';
+  if (estado === 'Anulada' && !confirm('¿Anular esta actuación? Saldrá del historial, pero podrás restaurarla.')) return;
+  try {
+    const res = await apiConSesion('cambiarEstadoActuacion', [a.id, estado, motivo]);
+    if (!res.success) {
+      if (!res.sesionExpirada) { err.textContent = res.mensaje || 'No se pudo cambiar.'; err.style.display = 'block'; }
+      return;
+    }
+    verActuacion(a.id, res.mensaje);
+  } catch (e) {
+    err.textContent = e.message;
+    err.style.display = 'block';
+  }
+}
+
+// ---------- Pestaña "Actuaciones" dentro de la ficha del caso ----------
+async function cargarActuacionesDeCaso(c, cli, caja) {
+  caja.className = '';
+  caja.onclick = null;
+  caja.innerHTML = '<div class="msg-info" style="display:block;">Cargando actuaciones...</div>';
+  try {
+    const res = await apiConSesion('listarActuaciones', [{ vista: 'todas', idCaso: c.id }]);
+    if (!res.success) {
+      caja.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      return;
+    }
+    const base = {
+      id: c.id, descripcion: c.descripcion, materia: c.materia, numeroProceso: c.numeroProceso,
+      juzgado: c.juzgado, estado: c.estado, clienteId: c.idCliente,
+      clienteNombre: cli.nombre || '', clienteIdentificacion: cli.identificacion || ''
+    };
+
+    let html = '<div style="margin-bottom:12px;"><button type="button" class="btn-primario" data-nueva-act="1" style="width:auto; padding:9px 14px; font-size:13px;">+ Nueva actuación</button></div>';
+    if (!res.actuaciones.length) {
+      html += '<div class="msg-info" style="display:block;">Este caso aún no tiene actuaciones. Registra la primera para empezar la historia del caso.</div>';
+    } else {
+      const dias = diasDesde(res.actuaciones[0].fecha);
+      const partes = ['🕒 Último movimiento ' + (dias === 0 ? 'hoy' : 'hace ' + dias + plural(dias, ' día', ' días'))];
+      if (res.resumen.porInformar) partes.push('📣 ' + res.resumen.porInformar + ' por informar al cliente');
+      if (res.resumen.minutos) partes.push('⏱ ' + fmtMinutos(res.resumen.minutos) + ' dedicadas');
+      html += '<div class="cli-sub" style="margin-bottom:14px;">' + esc(partes.join(' · ')) + '</div>';
+      html += '<div class="linea-tiempo">' + res.actuaciones.map(itemLineaTiempoHTML).join('') + '</div>';
+    }
+    caja.innerHTML = html;
+
+    caja.onclick = function(ev) {
+      if (ev.target.closest('[data-nueva-act]')) {
+        abrirFormActuacion({ caso: base, origen: { tipo: 'caso', idCaso: c.id } });
+        return;
+      }
+      const t = ev.target.closest('.lt-card[data-idact]');
+      if (t) verActuacion(t.getAttribute('data-idact'), '', { tipo: 'caso', idCaso: c.id });
+    };
+  } catch (e) {
+    caja.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// ---------- Desde una audiencia o reunión de la Agenda ----------
+function actuacionDesdeEvento(e) {
+  const c = e.caso, cli = e.cliente || {};
+  const hoy = fechaHoyISO();
+  const canal = { 'Presencial': 'Presencial', 'Telemática': 'Videollamada', 'Telefónica': 'Llamada' }[e.modalidad] || '';
+  abrirFormActuacion({
+    caso: {
+      id: c.id, descripcion: c.descripcion, materia: c.materia, numeroProceso: c.numeroProceso,
+      juzgado: c.juzgado, estado: c.estado, clienteNombre: cli.nombre || '', clienteIdentificacion: cli.identificacion || ''
+    },
+    prefill: {
+      tipo: e.tipo === 'Reunión' ? 'Comunicación con el cliente' : 'Audiencia o diligencia realizada',
+      fecha: e.fecha > hoy ? hoy : e.fecha,
+      titulo: (e.tipo === 'Reunión' ? 'Reunión: ' : 'Audiencia: ') + e.categoria,
+      detalle: e.resultado || '',
+      canal: e.tipo === 'Reunión' ? canal : ''
+    },
+    origen: { tipo: 'agenda', idEvento: e.id }
+  });
+}
+
+// ---------- Eventos ----------
+document.getElementById('btnActNueva').addEventListener('click', function() {
+  abrirFormActuacion({ origen: { tipo: 'lista' } });
+});
+
+document.getElementById('actResumen').addEventListener('click', function(e) {
+  const chip = e.target.closest('.chip-resumen');
+  if (!chip) return;
+  actVista = chip.getAttribute('data-vista');
+  actMostrar('lista');
+  cargarListaActuaciones();
+});
+
+document.getElementById('actBuscar').addEventListener('input', function() {
+  clearTimeout(tmrActBuscar);
+  tmrActBuscar = setTimeout(cargarListaActuaciones, 350);
+});
+document.getElementById('actFiltroTipo').addEventListener('change', cargarListaActuaciones);
+
+document.getElementById('actListaItems').addEventListener('click', async function(e) {
+  const b = e.target.closest('[data-informado]');
+  if (b) {
+    b.disabled = true;
+    try {
+      const res = await apiConSesion('cambiarInformeActuacion', [b.getAttribute('data-informado'), 'Informado']);
+      if (!res.success && !res.sesionExpirada) alert(res.mensaje || 'No se pudo actualizar.');
+    } catch (ex) {
+      alert(ex.message);
+    }
+    cargarListaActuaciones();
+    return;
+  }
+  if (e.target.closest('a')) return;
+  const t = e.target.closest('.tarjeta-cli[data-idact]');
+  if (t) verActuacion(t.getAttribute('data-idact'), '', { tipo: 'lista' });
+});
+
+// Formulario
+document.getElementById('actfTipo').addEventListener('change', function() { configurarFormActPorTipo(true); });
+document.getElementById('actfInformar').addEventListener('change', function() { actInformarTocado = true; actualizarBloqueInformar(); });
+document.getElementById('actfOrigen').addEventListener('change', function() { actOrigenTocado = true; });
+document.getElementById('actfEstadoCaso').addEventListener('change', function() { actEstadoCasoTocado = true; });
+document.getElementById('actfAgTipo').addEventListener('change', configurarBloqueAgendaAct);
+document.getElementById('actfAgModalidad').addEventListener('change', actualizarEnlaceAgAct);
+document.getElementById('actfMinutos').addEventListener('input', function() { this.value = this.value.replace(/[^\d]/g, ''); });
+
+document.getElementById('actfSugerencias').addEventListener('click', function(e) {
+  const b = e.target.closest('[data-s]');
+  if (b) document.getElementById('actfTitulo').value = b.getAttribute('data-s');
+});
+
+document.getElementById('actfBuscarCaso').addEventListener('input', function() {
+  clearTimeout(tmrActCaso);
+  tmrActCaso = setTimeout(buscarCasosAct, 350);
+});
+document.getElementById('actfResultadosCaso').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli');
+  if (t && actResultadosCaso[Number(t.getAttribute('data-i'))]) seleccionarCasoAct(actResultadosCaso[Number(t.getAttribute('data-i'))], false);
+});
+
+document.getElementById('btnActfGuardar').addEventListener('click', guardarFormActuacion);
+document.getElementById('btnActfCancelar').addEventListener('click', function() {
+  if (actEditandoId) verActuacion(actEditandoId, '');
+  else volverActuacion();
+});
   </script>
 </body>
 </html>
