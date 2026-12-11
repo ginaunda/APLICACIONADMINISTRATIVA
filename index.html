@@ -457,6 +457,11 @@
   border: 1px solid var(--dorado-claro); background: var(--info-bg); border-radius: 999px;
   padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; color: var(--oscuro);
 }
+    /* ---- Ventana de confirmación (pop-up) ---- */
+.modal-fondo { position: fixed; inset: 0; background: rgba(44,29,24,0.55); z-index: 200; display: none; align-items: center; justify-content: center; padding: 16px; }
+.modal-caja { background: var(--blanco); border-radius: 18px; padding: 20px 18px; width: 100%; max-width: 420px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.3); text-align: left; }
+.modal-previa { background: var(--info-bg); border: 1px solid var(--dorado-claro); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; margin: 4px 0 12px; line-height: 1.5; }
+details.tarjeta-paso summary { cursor: pointer; font-weight: 800; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -615,10 +620,10 @@
 
   <button class="menu-btn menu-grupo" data-sub="subHonorarios">💼 Honorarios y Cobros ▾</button>
   <div id="subHonorarios" class="menu-sub">
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Honorarios · Contrato de honorarios">• Contrato de honorarios</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Honorarios · Pagos recibidos">• Pagos recibidos</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Honorarios · Pendientes por cobrar">• Pendientes por cobrar</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Honorarios · Recibos">• Recibos</button>
+   <button class="menu-btn" data-seccion="secCobros" data-modo="pagar">• Registrar pago</button>
+<button class="menu-btn" data-seccion="secCobros" data-modo="pendientes">• Pendientes por cobrar</button>
+<button class="menu-btn" data-seccion="secCobros" data-modo="pagos">• Pagos recibidos</button>
+<button class="menu-btn" data-seccion="secCobros" data-modo="cuenta">• Cuenta de un caso</button>
   </div>
 
   <button class="menu-btn menu-grupo" data-sub="subGastos">🧾 Gastos ▾</button>
@@ -1160,6 +1165,109 @@
   <!-- VISTA: DETALLE -->
   <div id="actVistaDetalle" style="display:none;"></div>
 </div>
+
+
+        <!-- SECCIÓN: HONORARIOS Y COBROS -->
+<div id="secCobros" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+    <div>
+      <div class="titulo-principal" id="cbTitulo" style="text-align:left;">Honorarios y cobros</div>
+      <div class="subtitulo" id="cbSubtitulo" style="text-align:left; margin-bottom:0;"></div>
+    </div>
+    <button type="button" id="btnCbNuevoPago" class="btn-primario" style="width:auto; padding:10px 16px; font-size:13px;">+ Registrar pago</button>
+  </div>
+  <div id="cbError" class="msg-error"></div>
+
+  <!-- PENDIENTES -->
+  <div id="cbVistaPendientes" style="display:none;">
+    <div id="cbPendResumen" class="resumen-casos"></div>
+    <div class="fila-2">
+      <div class="campo" style="margin-bottom:10px;"><input type="text" id="cbPendBuscar" placeholder="Buscar por cliente, caso o proceso..."></div>
+      <div class="campo" style="margin-bottom:10px;">
+        <select id="cbPendOrden"><option value="urgencia">Orden: más urgente</option><option value="monto">Orden: mayor saldo</option><option value="antiguedad">Orden: más antiguo</option></select>
+      </div>
+    </div>
+    <div id="cbPendLista"></div>
+  </div>
+
+  <!-- PAGOS RECIBIDOS -->
+  <div id="cbVistaPagos" style="display:none;">
+    <div class="tabs-caso" id="cbPeriodos"></div>
+    <div id="cbPagosResumen" class="tarjeta-paso"></div>
+    <div class="fila-2">
+      <div class="campo" style="margin-bottom:10px;"><input type="text" id="cbPagosBuscar" placeholder="Buscar por cliente, comprobante o recibo..."></div>
+      <div class="campo" style="margin-bottom:10px;"><select id="cbPagosForma"></select></div>
+    </div>
+    <div id="cbPagosLista"></div>
+  </div>
+
+  <!-- BUSCAR CUENTA -->
+  <div id="cbVistaBuscar" style="display:none;">
+    <div class="campo" style="margin-bottom:10px;">
+      <label for="cbBuscarInput">Buscar el caso por cliente, N° de proceso o descripción</label>
+      <input type="text" id="cbBuscarInput" autocomplete="off">
+    </div>
+    <div id="cbBuscarResultados"></div>
+  </div>
+
+  <div id="cbVistaCuenta" style="display:none;"></div>
+
+  <!-- FORMULARIO DE PAGO -->
+  <div id="cbVistaForm" style="display:none;">
+    <div class="tarjeta-paso">
+      <div class="grupo-form" style="margin-top:0;">Caso *</div>
+      <div id="cbfBuscadorCaso">
+        <div class="campo" style="margin-bottom:10px;">
+          <label for="cbfBuscarCaso">Buscar por cliente, N° de proceso o descripción</label>
+          <input type="text" id="cbfBuscarCaso" autocomplete="off">
+        </div>
+        <div id="cbfResultadosCaso"></div>
+      </div>
+      <div id="cbfCasoElegido" style="display:none;"></div>
+    </div>
+
+    <div class="campo"><label for="cbfMonto">Monto recibido (US$) *</label><input type="text" id="cbfMonto" inputmode="decimal" placeholder="0.00"></div>
+    <div class="chips-sug" id="cbfAtajos"></div>
+    <div class="fila-2">
+      <div class="campo"><label for="cbfFecha">Fecha del pago *</label><input type="date" id="cbfFecha"></div>
+      <div class="campo"><label for="cbfConcepto">Concepto *</label><select id="cbfConcepto"></select></div>
+    </div>
+    <div class="fila-2">
+      <div class="campo"><label for="cbfForma">Forma de pago *</label><select id="cbfForma"></select></div>
+      <div class="campo"><label for="cbfPagadoPor">Pagado por (si no fue el cliente)</label><input type="text" id="cbfPagadoPor" maxlength="120"></div>
+    </div>
+
+    <div id="cbfBloqueMedio" class="tarjeta-paso" style="display:none;">
+      <div class="campo"><label for="cbfBanco" id="cbfLblBanco">Banco</label><input type="text" id="cbfBanco" list="cbBancos" maxlength="80" autocomplete="off"></div>
+      <datalist id="cbBancos"></datalist>
+      <div class="campo" style="margin-bottom:0;"><label for="cbfComprobante" id="cbfLblComprobante">N° de comprobante</label><input type="text" id="cbfComprobante" maxlength="60" autocomplete="off"></div>
+      <div class="cli-sub" id="cbfAyudaMedio"></div>
+    </div>
+
+    <details class="tarjeta-paso">
+      <summary>➕ Más detalles (retención, factura, notas)</summary>
+      <div style="margin-top:12px;">
+        <div class="fila-2">
+          <div class="campo"><label for="cbfRetencion">Retención en la fuente (US$)</label><input type="text" id="cbfRetencion" inputmode="decimal" placeholder="Solo si el cliente retuvo"></div>
+          <div class="campo"><label for="cbfFactura">N° de factura</label><input type="text" id="cbfFactura" placeholder="001-001-000000123"></div>
+        </div>
+        <div class="campo" style="margin-bottom:0;"><label for="cbfNotas">Notas</label><textarea id="cbfNotas" maxlength="500"></textarea></div>
+      </div>
+    </details>
+
+    <div id="errorCbForm" class="msg-error"></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="button" id="btnCbfGuardar" class="btn-primario" style="width:auto; padding:12px 22px;">Guardar pago</button>
+      <button type="button" id="btnCbfCancelar" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button>
+    </div>
+  </div>
+
+  <div id="cbVistaPlan" style="display:none;"></div>
+  <div id="cbVistaRecibo" style="display:none;"></div>
+</div>
+
+<!-- VENTANA DE CONFIRMACIÓN (pop-up) -->
+<div id="cbModal" class="modal-fondo"><div class="modal-caja" id="cbModalCaja"></div></div>
         <!-- SECCIÓN 2: INICIO -->
         <div id="secInicio" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
           <div class="titulo-principal" style="text-align:left;">Inicio</div>
@@ -1575,7 +1683,9 @@ document.querySelectorAll('#menuLateralDesplegable [data-seccion]').forEach(btn 
         if (sec === 'secActuaciones') {
       abrirActuacionesModo(modo || 'historial');
     }
-    
+        if (sec === 'secCobros') {
+      abrirCobrosModo(modo || 'pendientes');
+    }
     cerrarMenuLateral();
   });
 });
@@ -2191,6 +2301,8 @@ function tarjetaCasoHTML(c) {
   const pie = [];
   if (c.fechaIngreso) pie.push('Ingreso ' + c.fechaIngreso);
   if (c.honorario !== '' && c.honorario !== null) pie.push('Honorario ' + dinero(c.honorario));
+    if (c.sinHonorario) pie.push('⚠️ Sin honorario definido');
+  else if (c.saldo > 0.005) pie.push('Saldo ' + dinero(c.saldo));
 
   const activoSinCobro = ESTADOS_VISTA.activos.indexOf(c.estado) >= 0 && c.estado !== 'Terminado';
 
@@ -2327,7 +2439,7 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
       '<div style="font-size:13px; font-weight:800; margin-bottom:6px;">💰 Ámbito financiero</div>' +
       filaFicha('Honorario pactado', c.honorario === '' ? 'Sin definir' : dinero(c.honorario)) +
       filaFicha('Forma de pago', c.formaPago) +
-      filaFicha('Pagado / saldo', 'Se mostrará al activar Honorarios y Cobros') +
+            (res.cuenta ? filaFicha('Pagado', dinero(res.cuenta.pagadoNeto)) + filaFicha('Saldo', (res.cuenta.honorarioDefinido || res.cuenta.cargos > 0) ? dinero(res.cuenta.saldo) : 'Sin honorario definido') : '') +
     '</div>';
 
     // Expediente (pestañas)
@@ -2351,17 +2463,16 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
     document.getElementById('btnCambiarEstadoCaso').onclick = function() { cambiarEstadoCasoUI(c); };
 
     // --- INICIO DEL BLOQUE ACTUALIZADO ---
-    cont.querySelectorAll('.tab-caso').forEach(function(b) {
+       cont.querySelectorAll('.tab-caso').forEach(function(b) {
       b.onclick = function() {
         cont.querySelectorAll('.tab-caso').forEach(function(x) { x.classList.remove('activa'); });
         b.classList.add('activa');
         const tab = b.getAttribute('data-tab');
         const caja = document.getElementById('tabCasoContenido');
-        if (tab === 'Actuaciones') {
-          cargarActuacionesDeCaso(c, cli, caja);
-        } else if (tab === 'Agenda') {
-          cargarAgendaDeCaso(c, cli, caja);
-        } else {
+        if (tab === 'Actuaciones') cargarActuacionesDeCaso(c, cli, caja);
+        else if (tab === 'Agenda') cargarAgendaDeCaso(c, cli, caja);
+        else if (tab === 'Pagos') cargarPagosDeCaso(c, cli, caja);
+        else {
           caja.className = 'msg-info';
           caja.onclick = null;
           caja.textContent = 'Aquí irá: ' + tab + ' del caso (módulo en construcción).';
@@ -2395,7 +2506,11 @@ async function cambiarEstadoCasoUI(c) {
   btn.disabled = true;
   btn.textContent = 'Guardando...';
   try {
-    const res = await apiConSesion('cambiarEstadoCaso', [c.id, nuevo]);
+        let res = await apiConSesion('cambiarEstadoCaso', [c.id, nuevo, false]);
+    if (!res.success && res.saldoPendiente) {
+      if (!confirm(res.mensaje)) { sel.value = c.estado; return; }
+      res = await apiConSesion('cambiarEstadoCaso', [c.id, nuevo, true]);
+    }
     if (!res.success) {
       if (!res.sesionExpirada) {
         err.textContent = res.mensaje || 'No se pudo cambiar el estado.';
@@ -4435,6 +4550,1009 @@ document.getElementById('btnActfGuardar').addEventListener('click', guardarFormA
 document.getElementById('btnActfCancelar').addEventListener('click', function() {
   if (actEditandoId) verActuacion(actEditandoId, '');
   else volverActuacion();
+});
+
+    // ==================== HONORARIOS Y COBROS ====================
+const CB_VISTAS = { pendientes: 'cbVistaPendientes', pagos: 'cbVistaPagos', buscar: 'cbVistaBuscar', cuenta: 'cbVistaCuenta', form: 'cbVistaForm', plan: 'cbVistaPlan', recibo: 'cbVistaRecibo' };
+const CB_PERIODOS = [['hoy', 'Hoy'], ['semana', '7 días'], ['mes', 'Este mes'], ['mesPasado', 'Mes pasado'], ['anio', 'Este año'], ['todo', 'Todo']];
+
+let cbConfig = null, cbConfigToken = null;
+let cbOrigen = { tipo: 'pendientes' };
+let cbCuentaActual = null;
+let cbEditandoId = null;
+let cbCasoElegido = null;
+let cbResultadosCaso = [];
+let cbConceptoTocado = false;
+let cbPeriodo = 'mes';
+let cbPendVista = 'todos';
+let cbPendItems = {};
+let cbPlanFilas = [];
+let seqCbPend = 0, seqCbPagos = 0, seqCbCaso = 0, seqCbBuscar = 0;
+let tmrCbPend = null, tmrCbPagos = null, tmrCbCaso = null, tmrCbBuscar = null;
+
+// ---------- Ayudas ----------
+function dineroCb(n) {
+  const v = Number(n) || 0;
+  return (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+function usd(n) { return 'US$ ' + (Number(n) || 0).toFixed(2); }
+function parseMonto(s) { const n = Number(String(s === undefined || s === null ? '' : s).replace(',', '.')); return isNaN(n) ? 0 : n; }
+function btnHTML(id, txt, primario) {
+  return '<button type="button" class="' + (primario ? 'btn-primario' : 'btn-secundario') + '" id="' + id + '" style="width:auto; margin:0; padding:9px 14px; font-size:13px;">' + txt + '</button>';
+}
+function mostrarErrorCb(msg) { const e = document.getElementById('cbError'); e.textContent = msg; e.style.display = 'block'; }
+function limpiarErrorCb() { document.getElementById('cbError').style.display = 'none'; }
+
+function casoCbDesde(res) {
+  const c = res.caso, cli = res.cliente || {};
+  return { id: c.id, descripcion: c.descripcion, materia: c.materia, numeroProceso: c.numeroProceso, estado: c.estado,
+    clienteNombre: cli.nombre || '', clienteIdentificacion: cli.identificacion || '', cuenta: res.cuenta };
+}
+
+function pillCuota(p) {
+  const cuando = p.dias === 0 ? 'hoy' : (p.dias === 1 ? 'mañana' : 'el ' + fechaLarga(p.fecha));
+  let cls = p.vencida ? 'sp-vencido' : (p.dias === 0 ? 'sp-hoy' : (p.dias <= 3 ? 'sp-urgente' : (p.dias <= 7 ? 'sp-proximo' : 'sp-normal')));
+  const txt = p.vencida ? 'Cuota ' + p.n + '/' + p.de + ' vencida · ' + dineroCb(p.faltante) : 'Cuota ' + p.n + '/' + p.de + ' · ' + dineroCb(p.faltante) + ' · ' + cuando;
+  return '<span class="estado-pill ' + cls + '">' + esc(txt) + '</span>';
+}
+
+function filaCuotaHTML(q) {
+  let est;
+  if (q.estadoCuota === 'Pagada') est = '<span class="estado-pill sp-ok">Pagada</span>';
+  else if (q.vencida) est = '<span class="estado-pill sp-vencido">Vencida · faltan ' + esc(dineroCb(q.faltante)) + '</span>';
+  else if (q.estadoCuota === 'Parcial') est = '<span class="estado-pill sp-proximo">Parcial · faltan ' + esc(dineroCb(q.faltante)) + '</span>';
+  else est = '<span class="estado-pill sp-normal">Pendiente</span>';
+  return '<div class="ficha-fila"><span>' + esc(q.concepto || ('Cuota ' + q.n)) + '<br><span style="font-size:11.5px;">📅 ' + esc(fechaLarga(q.fecha)) + '</span></span><strong>' + esc(dineroCb(q.monto)) + '<br>' + est + '</strong></div>';
+}
+
+function tarjetaPagoHTML(p, conCaso) {
+  const anulado = p.estado !== 'Vigente';
+  const medio = [p.forma, p.banco, p.comprobante ? 'N° ' + p.comprobante : ''].filter(Boolean).join(' · ');
+  return '<div class="tarjeta-cli" data-idpago="' + esc(p.id) + '"' + (anulado ? ' style="opacity:0.6;"' : '') + '>' +
+    '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;"><strong>💰 ' + esc(dineroCb(p.monto)) + ' · ' + esc(p.concepto) + '</strong><span class="id-chip">' + esc(p.id) + '</span></div>' +
+    '<div class="cli-sub">📅 ' + esc(fechaLarga(p.fecha)) + ' · ' + esc(medio) + '</div>' +
+    (conCaso && p.caso ? '<div class="cli-sub">⚖️ ' + esc(p.caso.descripcion) + (p.cliente ? ' · ' + esc(p.cliente.nombre) : '') + '</div>' : '') +
+    (anulado ? '<div style="margin-top:6px;"><span class="estado-pill sp-gris">Anulado</span></div>' : '') + '</div>';
+}
+
+function tarjetaAjusteHTML(a) {
+  const resta = (a.tipo === 'Rebaja' || a.tipo === 'Condonación');
+  return '<div class="tarjeta-cli" style="cursor:default;' + (a.estado !== 'Vigente' ? ' opacity:0.6;' : '') + '">' +
+    '<div style="display:flex; justify-content:space-between; gap:8px;"><strong>' + esc(a.tipo) + ' · ' + (resta ? '−' : '') + esc(dineroCb(a.monto)) + '</strong><span class="id-chip">' + esc(a.id) + '</span></div>' +
+    '<div class="cli-sub">📅 ' + esc(fechaLarga(a.fecha)) + ' · Autorizó: ' + esc(a.autorizadoPor) + '</div>' +
+    '<div class="cli-sub">' + esc(a.motivo) + '</div>' +
+    (a.estado !== 'Vigente' ? '<div style="margin-top:6px;"><span class="estado-pill sp-gris">Anulado' + (a.motivoAnulacion ? ': ' + esc(a.motivoAnulacion) : '') + '</span></div>'
+      : '<div style="margin-top:8px;"><button type="button" class="btn-secundario" data-anular-ajuste="' + esc(a.id) + '" style="width:auto; margin:0; padding:6px 12px; font-size:12px;">Anular ajuste</button></div>') + '</div>';
+}
+
+// ---------- Ventana de confirmación (pop-up) ----------
+function campoModalHTML(c) {
+  const id = 'md_' + c.id;
+  if (c.tipo === 'check') {
+    return '<label style="display:flex; gap:8px; align-items:flex-start; font-size:13px; margin:10px 0 12px;"><input type="checkbox" id="' + id + '" style="width:auto; margin-top:2px;"> <span>' + esc(c.etiqueta) + '</span></label>';
+  }
+  let ctl;
+  if (c.tipo === 'select') ctl = '<select id="' + id + '">' + c.opciones.map(function(o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select>';
+  else if (c.tipo === 'textarea') ctl = '<textarea id="' + id + '" style="min-height:64px;" placeholder="' + esc(c.placeholder || '') + '"></textarea>';
+  else ctl = '<input type="text" id="' + id + '"' + (c.inputmode ? ' inputmode="' + c.inputmode + '"' : '') + ' value="' + esc(c.valor || '') + '" placeholder="' + esc(c.placeholder || '') + '">';
+  return '<div class="campo" style="margin-bottom:12px;"><label for="' + id + '">' + esc(c.etiqueta) + (c.requerido ? ' *' : '') + '</label>' + ctl + '</div>';
+}
+
+// cfg: { titulo, texto, campos, previa(v), validar(v), confirmar }  →  devuelve los valores, o null si cancela
+function modalCobros(cfg) {
+  return new Promise(function(resolve) {
+    const fondo = document.getElementById('cbModal'), caja = document.getElementById('cbModalCaja');
+    const campos = cfg.campos || [];
+    caja.innerHTML =
+      '<div style="font-size:17px; font-weight:800; margin-bottom:6px;">' + esc(cfg.titulo) + '</div>' +
+      (cfg.texto ? '<div class="cli-sub" style="margin:0 0 12px;">' + esc(cfg.texto) + '</div>' : '') +
+      campos.map(campoModalHTML).join('') +
+      '<div id="mdPrevia" class="modal-previa" style="display:none;"></div>' +
+      '<div id="mdError" class="msg-error"></div>' +
+      '<div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">' +
+        '<button type="button" id="mdOk" class="btn-primario" style="width:auto; padding:11px 20px;">' + esc(cfg.confirmar || 'Confirmar') + '</button>' +
+        '<button type="button" id="mdCancel" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button></div>';
+    fondo.style.display = 'flex';
+
+    function leer() {
+      const v = {};
+      campos.forEach(function(c) { const el = document.getElementById('md_' + c.id); v[c.id] = c.tipo === 'check' ? el.checked : el.value.trim(); });
+      return v;
+    }
+    function previa() {
+      if (!cfg.previa) return;
+      const p = document.getElementById('mdPrevia');
+      p.innerHTML = cfg.previa(leer());
+      p.style.display = 'block';
+    }
+    function cerrar(val) { fondo.style.display = 'none'; caja.innerHTML = ''; caja.oninput = null; caja.onchange = null; resolve(val); }
+
+    caja.oninput = previa;
+    caja.onchange = previa;
+    previa();
+    document.getElementById('mdCancel').onclick = function() { cerrar(null); };
+    fondo.onclick = function(e) { if (e.target === fondo) cerrar(null); };
+    document.getElementById('mdOk').onclick = function() {
+      const v = leer();
+      const err = document.getElementById('mdError');
+      for (let i = 0; i < campos.length; i++) {
+        if (campos[i].requerido && !v[campos[i].id]) { err.textContent = 'Completa: ' + campos[i].etiqueta; err.style.display = 'block'; return; }
+      }
+      const m = cfg.validar ? cfg.validar(v) : '';
+      if (m) { err.textContent = m; err.style.display = 'block'; return; }
+      cerrar(v);
+    };
+  });
+}
+
+// ---------- Configuración y navegación ----------
+async function asegurarConfigCobros() {
+  if (cbConfig && cbConfigToken === tokenActual) return true;
+  const res = await apiConSesion('configCobros', []);
+  if (!res.success) {
+    if (!res.sesionExpirada) mostrarErrorCb(res.mensaje || 'No se pudo cargar el módulo.');
+    return false;
+  }
+  cbConfig = res;
+  cbConfigToken = tokenActual;
+  document.getElementById('cbfConcepto').innerHTML = opcionesHTML(res.conceptos);
+  document.getElementById('cbfForma').innerHTML = opcionesHTML(res.formas);
+  document.getElementById('cbBancos').innerHTML = res.bancos.map(function(b) { return '<option value="' + esc(b) + '"></option>'; }).join('');
+  document.getElementById('cbPagosForma').innerHTML = '<option value="">Todas las formas</option>' + opcionesHTML(res.formas);
+  return true;
+}
+
+function cbMostrar(vista, titulo, sub) {
+  Object.keys(CB_VISTAS).forEach(function(k) { document.getElementById(CB_VISTAS[k]).style.display = (k === vista) ? 'block' : 'none'; });
+  document.getElementById('btnCbNuevoPago').style.display = (vista === 'pendientes' || vista === 'pagos') ? 'inline-block' : 'none';
+  document.getElementById('cbTitulo').textContent = titulo || '';
+  document.getElementById('cbSubtitulo').textContent = sub || '';
+  window.scrollTo({ top: 0 });
+}
+
+async function abrirCobrosModo(modo) {
+  limpiarErrorCb();
+  const ok = await asegurarConfigCobros();
+  if (!ok) return;
+  if (modo === 'pagar') { abrirFormPago({ origen: { tipo: 'pendientes' } }); return; }
+  if (modo === 'pagos') { cbPeriodo = 'mes'; abrirListaPagos(); return; }
+  if (modo === 'cuenta') { abrirBuscarCuenta(); return; }
+  cbPendVista = 'todos';
+  abrirPendientes();
+}
+
+function volverCobros() {
+  const o = cbOrigen || {};
+  if (o.tipo === 'caso') { activarSeccionPanel('secCasosLista'); verFichaCaso(o.idCaso, ''); return; }
+  if (o.tipo === 'cuenta') { verCuentaCaso(o.idCaso); return; }
+  activarSeccionPanel('secCobros');
+  if (o.tipo === 'pagos') abrirListaPagos();
+  else if (o.tipo === 'buscar') abrirBuscarCuenta();
+  else abrirPendientes();
+}
+
+// ---------- Pendientes por cobrar ----------
+function abrirPendientes() {
+  document.getElementById('cbPendBuscar').value = '';
+  cbMostrar('pendientes', 'Pendientes por cobrar', 'Casos con saldo por cobrar. Lo más urgente va arriba.');
+  cargarPendientes();
+}
+
+function renderResumenPend(r) {
+  const defs = [
+    ['todos', dineroCb(r.totalPorCobrar), 'Por cobrar · ' + r.nCasos],
+    ['vencidos', dineroCb(r.vencido), '🔴 Vencido · ' + r.nVencidos],
+    ['proximos', r.proximos, 'Vencen en 7 días'],
+    ['sinPlan', r.sinPlan, 'Sin fecha de cobro'],
+    ['sinHonorario', r.sinHonorario, 'Sin honorario definido'],
+    ['cerrados', r.cerrados, 'Cerrados con deuda']
+  ];
+  document.getElementById('cbPendResumen').innerHTML = defs.map(function(d) {
+    return '<div class="chip-resumen' + (cbPendVista === d[0] ? ' activo' : '') + '" data-vista="' + d[0] + '"><div class="num" style="font-size:19px;">' + esc(d[1]) + '</div><div class="etq">' + d[2] + '</div></div>';
+  }).join('');
+}
+
+function tarjetaPendienteHTML(it) {
+  const pills = ['<span class="estado-pill sp-normal" style="font-weight:800;">Saldo ' + esc(dineroCb(it.saldo)) + '</span>'];
+  if (it.vencido > 0.005) pills.push('<span class="estado-pill sp-vencido">🔴 Vencido ' + esc(dineroCb(it.vencido)) + ' · hace ' + it.diasVencido + plural(it.diasVencido, ' día', ' días') + '</span>');
+  else if (it.proxima) pills.push(pillCuota(it.proxima));
+  if (it.sinPlan) pills.push('<span class="estado-pill sp-gris">Sin fecha de cobro</span>');
+  if (it.sinHonorario) pills.push('<span class="estado-pill sp-vencido">⚠️ Sin honorario definido</span>');
+
+  const acciones = it.sinHonorario
+    ? '<button type="button" class="btn-secundario" data-accion="definir" data-idcaso="' + esc(it.idCaso) + '" style="width:auto; margin:0; padding:8px 12px;">💲 Definir honorario</button>'
+    : '<button type="button" class="btn-secundario" data-accion="pagar" data-idcaso="' + esc(it.idCaso) + '" style="width:auto; margin:0; padding:8px 12px;">💰 Registrar pago</button>' +
+      ((it.clienteWhatsapp || it.clienteTelefono) && it.saldo > 0.005 ? '<button type="button" class="btn-secundario" data-accion="recordar" data-idcaso="' + esc(it.idCaso) + '" style="width:auto; margin:0; padding:8px 12px;">💬 Recordar pago</button>' : '');
+
+  return '<div class="tarjeta-cli" data-idcaso="' + esc(it.idCaso) + '">' +
+    '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;"><strong>' + esc(it.descripcion) + '</strong><span class="id-chip">' + esc(it.idCaso) + '</span></div>' +
+    '<div class="cli-sub">👤 ' + esc(it.clienteNombre) + '</div>' +
+    '<div class="cli-sub">Total ' + esc(dineroCb(it.total)) + ' · Pagado ' + esc(dineroCb(it.pagadoNeto)) + (it.ultimoPago ? ' · Último pago ' + esc(it.ultimoPago) : '') + '</div>' +
+    '<div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap;">' + pills.join('') + '</div>' +
+    '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">' + acciones + '</div></div>';
+}
+
+async function cargarPendientes() {
+  const mi = ++seqCbPend;
+  const cont = document.getElementById('cbPendLista');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  try {
+    const res = await apiConSesion('listarPendientesCobro', [{
+      vista: cbPendVista, texto: document.getElementById('cbPendBuscar').value.trim(), orden: document.getElementById('cbPendOrden').value
+    }]);
+    if (mi !== seqCbPend) return;
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    renderResumenPend(res.resumen);
+    cbPendItems = {};
+    res.casos.forEach(function(it) { cbPendItems[it.idCaso] = it; });
+    cont.innerHTML = res.casos.length ? res.casos.map(tarjetaPendienteHTML).join('')
+      : '<div class="msg-info" style="display:block;">' + (cbPendVista === 'todos' ? '🎉 No hay saldos pendientes de cobro.' : 'No hay casos con este filtro.') + '</div>';
+  } catch (e) {
+    if (mi === seqCbPend) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// Mensaje cortés para recordar un pago por WhatsApp
+function urlRecordatorioCobro(it) {
+  const wa = telefonoWa(it.clienteWhatsapp || it.clienteTelefono);
+  if (!wa) return '';
+  const caso = '«' + it.descripcion + '»';
+  let t = 'Buen día ' + it.clienteNombre + '. ';
+  if (it.vencido > 0.005) t += 'Le escribimos cordialmente para recordarle que tiene un valor pendiente de ' + usd(it.vencido) + ' correspondiente a su caso ' + caso + ', cuya fecha de pago acordada ya pasó.';
+  else if (it.proxima) t += 'Le recordamos que el ' + fechaLarga(it.proxima.fecha) + ' vence el pago de ' + usd(it.proxima.faltante) + ' de su caso ' + caso + '.';
+  else t += 'Le recordamos que mantiene un saldo pendiente de ' + usd(it.saldo) + ' por su caso ' + caso + '.';
+  if (cbConfig && cbConfig.datosPago) t += ' Datos para el pago: ' + cbConfig.datosPago + '.';
+  t += ' Si ya realizó el pago, por favor envíenos el comprobante. Gracias. ' + NOMBRE_FIRMA_UI;
+  return 'https://wa.me/' + wa + '?text=' + encodeURIComponent(t);
+}
+
+function recordarPago(it) {
+  const url = urlRecordatorioCobro(it);
+  if (!url) { alert('Este cliente no tiene teléfono registrado.'); return; }
+  window.open(url, '_blank');
+}
+
+// ---------- Buscar cuenta de un caso ----------
+function abrirBuscarCuenta() {
+  document.getElementById('cbBuscarInput').value = '';
+  document.getElementById('cbBuscarResultados').innerHTML = '';
+  cbMostrar('buscar', 'Cuenta de un caso', 'Honorario, pagos, plan de pagos y ajustes de un caso.');
+}
+
+async function buscarCuentas() {
+  const mi = ++seqCbBuscar;
+  const cont = document.getElementById('cbBuscarResultados');
+  const texto = document.getElementById('cbBuscarInput').value.trim();
+  if (texto.length < 2) { cont.innerHTML = ''; return; }
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Buscando...</div>';
+  try {
+    const res = await apiConSesion('buscarCasosParaCobro', [texto]);
+    if (mi !== seqCbBuscar) return;
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    if (!res.casos.length) { cont.innerHTML = '<div class="msg-info" style="display:block;">No se encontró ningún caso.</div>'; return; }
+    cont.innerHTML = res.casos.map(function(c) {
+      return '<div class="tarjeta-cli" data-idcaso="' + esc(c.id) + '"><div style="display:flex; justify-content:space-between; gap:8px;"><strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+        '<div class="cli-sub">👤 ' + esc(c.clienteNombre) + '</div><div class="cli-sub">Saldo ' + esc(dineroCb(c.cuenta.saldo)) + ' · ' + esc(c.estado) + '</div></div>';
+    }).join('');
+  } catch (e) {
+    if (mi === seqCbBuscar) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// ---------- Cuenta del caso ----------
+async function verCuentaCaso(idCaso, mensajeOk, origen) {
+  if (origen) cbOrigen = origen;
+  activarSeccionPanel('secCobros');
+  limpiarErrorCb();
+  const ok = await asegurarConfigCobros();
+  if (!ok) return;
+  cbMostrar('cuenta', 'Cuenta del caso', '');
+  const cont = document.getElementById('cbVistaCuenta');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  const volver = '<button type="button" class="btn-secundario" id="btnCbVolver" style="width:auto; margin:0 0 14px;">← Volver</button>';
+
+  try {
+    const res = await apiConSesion('obtenerCuentaCaso', [idCaso]);
+    if (!res.success) {
+      cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      document.getElementById('btnCbVolver').onclick = volverCobros;
+      return;
+    }
+    cbCuentaActual = res;
+    const c = res.caso, cu = res.cuenta, cli = res.cliente || {};
+    const saldoColor = cu.saldo > 0.005 ? '#a52a20' : (cu.saldo < -0.005 ? '#1f4e8c' : '#25693a');
+    const saldoTxt = cu.saldo < -0.005 ? 'A favor del cliente ' + dineroCb(-cu.saldo) : dineroCb(cu.saldo);
+
+    let html = volver;
+    if (mensajeOk) html += '<div class="msg-info" style="display:block;">✅ ' + esc(mensajeOk) + '</div>';
+    html += '<div style="font-size:18px; font-weight:800;">' + esc(c.descripcion) + '</div>';
+    html += '<div class="subtitulo" style="text-align:left; margin:4px 0 8px;">Caso ' + esc(c.id) + ' · 👤 ' + esc(cli.nombre || '') + '</div>';
+    html += '<div style="margin-bottom:10px;">' + pillEstado(c.estado) + '</div>';
+
+    if (cu.sinHonorario) {
+      html += '<div class="msg-error" style="display:block;">⚠️ Este caso no tiene honorario definido.</div>' + btnHTML('btnCbDefinir', '💲 Definir honorario', true);
+    }
+    html += '<div class="caja-financiera" style="margin-top:12px;">' +
+      filaFicha('Honorario pactado', cu.honorarioDefinido ? dineroCb(cu.honorario) : 'Sin definir') +
+      (cu.cargos ? filaFicha('+ Cargos adicionales', dineroCb(cu.cargos)) : '') +
+      (cu.rebajas ? filaFicha('− Rebajas', dineroCb(cu.rebajas)) : '') +
+      (cu.condonado ? filaFicha('− Saldo condonado', dineroCb(cu.condonado)) : '') +
+      filaFicha('Total a cobrar', dineroCb(cu.total)) +
+      filaFicha('Pagado', dineroCb(cu.pagado)) + (cu.devuelto ? filaFicha('Devuelto al cliente', dineroCb(cu.devuelto)) : '') +
+      '<div class="ficha-fila" style="border-bottom:none;"><span style="font-weight:800;">Saldo</span><strong style="font-size:18px; color:' + saldoColor + ';">' + esc(saldoTxt) + '</strong></div></div>';
+
+    html += '<div style="display:flex; flex-wrap:wrap; gap:8px; margin:12px 0;">' +
+      btnHTML('btnCbPagar', '💰 Registrar pago', true) + btnHTML('btnCbPlan', '📅 Plan de pagos') + btnHTML('btnCbEstadoPdf', '📄 Estado de cuenta') +
+      (cu.saldo > 0.005 ? btnHTML('btnCbRecordar', '💬 Recordar pago') : '') + btnHTML('btnCbVerCaso', '⚖️ Ver caso') + '</div>';
+    html += '<div class="grupo-form">Rebajas y ajustes</div><div style="display:flex; flex-wrap:wrap; gap:8px;">' +
+      btnHTML('btnCbRebaja', '➖ Rebaja') + btnHTML('btnCbCargo', '➕ Cargo adicional') + btnHTML('btnCbCondonar', '🧾 Condonar saldo') + btnHTML('btnCbDevolucion', '↩️ Devolución') + '</div>';
+    html += '<div id="cbPdfPanel" style="margin-top:12px;"></div>';
+
+    html += '<div class="grupo-form">Plan de pagos</div>';
+    if (cu.plan.length) {
+      html += cu.plan.map(filaCuotaHTML).join('');
+      if (cu.planDesfasado) html += '<div class="cli-sub">⚠️ El plan ya no coincide con el saldo (hubo pagos o ajustes distintos). Puedes rehacerlo.</div>';
+    } else {
+      html += '<div class="msg-info" style="display:block;">' + (cu.saldo > 0.005 ? 'No hay fechas de pago pactadas. Crea un plan para que la app te avise cuándo cobrar.' : 'Sin plan de pagos.') + '</div>';
+    }
+
+    html += '<div class="grupo-form">Pagos</div>';
+    html += res.pagos.length ? res.pagos.map(function(p) { return tarjetaPagoHTML(p, false); }).join('') : '<div class="msg-info" style="display:block;">Aún no hay pagos registrados.</div>';
+    if (res.ajustes.length) html += '<div class="grupo-form">Historial de ajustes</div>' + res.ajustes.map(tarjetaAjusteHTML).join('');
+    cont.innerHTML = html;
+
+    const on = function(id, fn) { const el = document.getElementById(id); if (el) el.onclick = fn; };
+    on('btnCbVolver', volverCobros);
+    on('btnCbPagar', function() { abrirFormPago({ caso: casoCbDesde(res), origen: { tipo: 'cuenta', idCaso: c.id } }); });
+    on('btnCbPlan', abrirPlan);
+    on('btnCbEstadoPdf', function() { prepararPdfCb(this, 'generarEstadoCuentaPdf', c.id); });
+    on('btnCbVerCaso', function() { activarSeccionPanel('secCasosLista'); verFichaCaso(c.id, '', { tipo: 'lista' }); });
+    on('btnCbDefinir', function() { accionDefinirHonorario(res); });
+    on('btnCbRecordar', function() {
+      recordarPago({ clienteNombre: cli.nombre || '', descripcion: c.descripcion, saldo: cu.saldo, vencido: cu.vencido, proxima: cu.proxima, clienteWhatsapp: cli.whatsapp, clienteTelefono: cli.telefono });
+    });
+    on('btnCbRebaja', function() { accionAjuste('Rebaja'); });
+    on('btnCbCargo', function() { accionAjuste('Cargo adicional'); });
+    on('btnCbCondonar', function() { accionAjuste('Condonación'); });
+    on('btnCbDevolucion', function() { accionAjuste('Devolución'); });
+
+    cont.onclick = function(e) {
+      const a = e.target.closest('[data-anular-ajuste]');
+      if (a) { accionAnularAjuste(a.getAttribute('data-anular-ajuste')); return; }
+      const t = e.target.closest('.tarjeta-cli[data-idpago]');
+      if (t) verPago(t.getAttribute('data-idpago'), '', { tipo: 'cuenta', idCaso: c.id });
+    };
+  } catch (e) {
+    cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+    document.getElementById('btnCbVolver').onclick = volverCobros;
+  }
+}
+
+async function accionDefinirHonorario(res) {
+  const v = await modalCobros({
+    titulo: 'Definir honorario', texto: 'Es el valor que acordaron por el caso. Después solo se cambia con rebajas o cargos adicionales, para que quede el registro.',
+    campos: [
+      { id: 'monto', etiqueta: 'Honorario pactado (US$)', tipo: 'text', inputmode: 'decimal', requerido: true, placeholder: '0.00' },
+      { id: 'forma', etiqueta: 'Forma de pago acordada (opcional)', tipo: 'text', placeholder: 'Ej. 50% al inicio, 50% con sentencia' }
+    ],
+    validar: function(v) { return parseMonto(v.monto) > 0 ? '' : 'El honorario debe ser mayor a 0.'; },
+    confirmar: 'Guardar'
+  });
+  if (!v) return;
+  const r = await apiConSesion('definirHonorario', [res.caso.id, v.monto, v.forma]);
+  if (!r.success) { if (!r.sesionExpirada) mostrarErrorCb(r.mensaje); return; }
+  verCuentaCaso(res.caso.id, r.mensaje);
+}
+
+// Rebaja, cargo adicional, condonación y devolución, con ventana de confirmación y vista previa
+async function accionAjuste(tipo) {
+  const res = cbCuentaActual, cu = res.cuenta;
+  if (tipo === 'Condonación' && cu.saldo <= 0.005) { alert('Este caso no tiene saldo que condonar.'); return; }
+  const textos = {
+    'Rebaja': 'Confirmo que esta rebaja fue acordada con el cliente y la autorizo.',
+    'Cargo adicional': 'Confirmo que el cliente aceptó este cargo adicional.',
+    'Condonación': 'Confirmo que se perdona el saldo restante y que ya no se podrá reclamar.',
+    'Devolución': 'Confirmo que este dinero fue devuelto al cliente.'
+  };
+  const campos = [];
+  if (tipo !== 'Condonación') campos.push({ id: 'monto', etiqueta: 'Monto (US$)', tipo: 'text', inputmode: 'decimal', requerido: true, placeholder: '0.00' });
+  campos.push({ id: 'motivo', etiqueta: 'Motivo', tipo: 'select', opciones: cbConfig.motivosAjuste[tipo], requerido: true });
+  campos.push({ id: 'detalle', etiqueta: 'Detalle del motivo', tipo: 'textarea', placeholder: 'Explica brevemente...' });
+  campos.push({ id: 'autoriza', etiqueta: 'Autorizado por', tipo: 'select', opciones: cbConfig.autorizadores.length ? cbConfig.autorizadores : [cbConfig.miNombre || 'Socia'], requerido: true });
+  campos.push({ id: 'confirmo', etiqueta: textos[tipo], tipo: 'check', requerido: true });
+
+  const montoDe = function(v) { return tipo === 'Condonación' ? Math.max(cu.saldo, 0) : parseMonto(v.monto); };
+  const v = await modalCobros({
+    titulo: tipo, texto: tipo === 'Condonación' ? 'Se perdonará todo el saldo pendiente: ' + dineroCb(cu.saldo) + '.' : 'Esto cambia lo que el cliente debe. Queda registrado quién lo autorizó.',
+    campos: campos,
+    previa: function(v) {
+      const m = montoDe(v);
+      if (!(m > 0)) return 'Escribe el monto para ver cómo queda la cuenta.';
+      let total = cu.total, pagado = cu.pagadoNeto;
+      if (tipo === 'Rebaja' || tipo === 'Condonación') total -= m; else if (tipo === 'Cargo adicional') total += m; else pagado -= m;
+      return 'Total a cobrar: ' + dineroCb(cu.total) + ' → <b>' + dineroCb(total) + '</b><br>Saldo: ' + dineroCb(cu.saldo) + ' → <b>' + dineroCb(total - pagado) + '</b>';
+    },
+    validar: function(v) {
+      const m = montoDe(v);
+      if (!(m > 0)) return 'El monto debe ser mayor a 0.';
+      if (tipo === 'Rebaja' && m > cu.saldo + 0.005) return 'La rebaja no puede ser mayor al saldo pendiente (' + dineroCb(cu.saldo) + ').';
+      if (tipo === 'Devolución' && m > cu.pagadoNeto + 0.005) return 'No puedes devolver más de lo pagado (' + dineroCb(cu.pagadoNeto) + ').';
+      if (v.motivo === 'Otro' && !v.detalle) return 'Cuando el motivo es "Otro", explica el detalle.';
+      return '';
+    },
+    confirmar: 'Registrar ' + tipo.toLowerCase()
+  });
+  if (!v) return;
+  const r = await apiConSesion('crearAjuste', [{
+    idCaso: res.caso.id, tipo: tipo, monto: tipo === 'Condonación' ? '' : v.monto,
+    motivo: v.motivo + (v.detalle ? ': ' + v.detalle : ''), autorizadoPor: v.autoriza, confirmado: true
+  }]);
+  if (!r.success) { if (!r.sesionExpirada) mostrarErrorCb(r.mensaje); return; }
+  await verCuentaCaso(res.caso.id, r.mensaje);
+  if (r.sugerirCierre) await ofrecerCierreCaso(res.caso.id);
+};
+
+async function accionAnularAjuste(idAjuste) {
+  const v = await modalCobros({
+    titulo: 'Anular ajuste', texto: 'El saldo del caso se recalculará. El ajuste queda guardado como anulado.',
+    campos: [{ id: 'motivo', etiqueta: 'Motivo de la anulación', tipo: 'text', requerido: true }], confirmar: 'Anular ajuste'
+  });
+  if (!v) return;
+  const r = await apiConSesion('anularAjuste', [idAjuste, v.motivo]);
+  if (!r.success) { if (!r.sesionExpirada) mostrarErrorCb(r.mensaje); return; }
+  verCuentaCaso(cbCuentaActual.caso.id, r.mensaje);
+}
+
+async function ofrecerCierreCaso(idCaso) {
+  if (!confirm('✅ El caso está "Terminado" y ya no debe nada.\n\n¿Cerrarlo ahora? (pasa a la lista de Cerrados)')) return;
+  const r = await apiConSesion('cambiarEstadoCaso', [idCaso, 'Cerrado', true]);
+  if (r.success) alert(r.mensaje); else if (!r.sesionExpirada) alert(r.mensaje || 'No se pudo cerrar el caso.');
+}
+
+// ---------- PDF: preparar, compartir e imprimir ----------
+async function prepararPdfCb(btn, accion, id) {
+  const panel = document.getElementById('cbPdfPanel');
+  const textoBtn = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Preparando PDF...';
+  try {
+    const res = await apiConSesion(accion, [id]);
+    if (!res.success) { if (!res.sesionExpirada) panel.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    const bytes = Uint8Array.from(atob(res.base64), function(ch) { return ch.charCodeAt(0); });
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const file = new File([blob], res.nombre, { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const puede = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    panel.innerHTML = '<div class="msg-info" style="display:block;">✅ PDF listo y guardado en Drive.</div><div style="display:flex; gap:8px; flex-wrap:wrap;">' +
+      (puede ? '<button type="button" class="btn-primario" id="btnCbCompartir" style="width:auto; margin:0; padding:9px 14px; font-size:13px;">📤 Compartir (WhatsApp, correo...)</button>' : '') +
+      '<a href="' + url + '" target="_blank" class="btn-secundario" style="display:inline-block; width:auto; margin:0; text-decoration:none;">🖨️ Abrir / imprimir</a>' +
+      '<a href="' + url + '" download="' + esc(res.nombre) + '" class="btn-secundario" style="display:inline-block; width:auto; margin:0; text-decoration:none;">⬇️ Descargar</a></div>';
+    const bc = document.getElementById('btnCbCompartir');
+    if (bc) bc.onclick = function() { navigator.share({ files: [file], title: res.nombre }).catch(function() {}); };
+  } catch (e) {
+    panel.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = textoBtn;
+  }
+}
+
+// ---------- Plan de pagos ----------
+function fechaPlan(f0, frec, i) {
+  const p = f0.split('-').map(Number);
+  if (frec === 'Semanal' || frec === 'Quincenal') {
+    const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + i * (frec === 'Semanal' ? 7 : 15)));
+    return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+  }
+  const tot = p[1] - 1 + i, y = p[0] + Math.floor(tot / 12), m = tot % 12;
+  return y + '-' + pad2(m + 1) + '-' + pad2(Math.min(p[2], new Date(Date.UTC(y, m + 1, 0)).getUTCDate()));
+}
+
+function abrirPlan() {
+  const cu = cbCuentaActual.cuenta;
+  cbPlanFilas = cu.plan.filter(function(q) { return q.estadoCuota !== 'Pagada'; }).map(function(q) { return { concepto: q.concepto, monto: q.faltante, fecha: q.fecha }; });
+  cbMostrar('plan', 'Plan de pagos', 'Fechas en que el cliente se comprometió a pagar. La app te avisa cuándo cobrar.');
+  renderPlan();
+}
+
+function actualizarSumaPlan() {
+  const cu = cbCuentaActual.cuenta;
+  const suma = cbPlanFilas.reduce(function(s, f) { return s + parseMonto(f.monto); }, 0);
+  const ok = Math.abs(suma - cu.saldo) <= 0.01;
+  const el = document.getElementById('plSuma');
+  if (el) el.innerHTML = 'Las cuotas suman <b>' + esc(dineroCb(suma)) + '</b> · saldo pendiente ' + esc(dineroCb(cu.saldo)) + (ok ? ' ✅' : ' ⚠️');
+}
+
+function renderPlan() {
+  const res = cbCuentaActual, cu = res.cuenta;
+  const cont = document.getElementById('cbVistaPlan');
+  let html = '<button type="button" class="btn-secundario" id="btnPlanVolver" style="width:auto; margin:0 0 14px;">← Volver a la cuenta</button>' +
+    '<div style="font-size:16px; font-weight:800;">' + esc(res.caso.descripcion) + '</div>' +
+    '<div class="cli-sub" style="margin-bottom:12px;">Saldo pendiente: <strong>' + esc(dineroCb(cu.saldo)) + '</strong> · Pagado: ' + esc(dineroCb(cu.pagadoNeto)) + '</div>' +
+    '<div class="tarjeta-paso"><div class="grupo-form" style="margin-top:0;">Generar cuotas</div>' +
+      '<div class="fila-2"><div class="campo"><label for="plN">Número de cuotas</label><input type="text" id="plN" inputmode="numeric" value="3"></div>' +
+      '<div class="campo"><label for="plFecha">Fecha de la primera</label><input type="date" id="plFecha" value="' + fechaHoyISO() + '"></div></div>' +
+      '<div class="fila-2"><div class="campo"><label for="plFrec">Cada</label><select id="plFrec"><option>Mensual</option><option>Quincenal</option><option>Semanal</option></select></div>' +
+      '<div class="campo"><label for="plMonto">Monto a repartir (US$)</label><input type="text" id="plMonto" inputmode="decimal" value="' + Math.max(cu.saldo, 0).toFixed(2) + '"></div></div>' +
+      btnHTML('btnPlanGenerar', 'Generar cuotas') + '</div>' +
+    '<div class="grupo-form">Cuotas</div><div id="plFilas">' +
+    (cbPlanFilas.length ? cbPlanFilas.map(function(f, i) {
+      return '<div class="fila-ref"><input type="text" data-i="' + i + '" data-f="concepto" value="' + esc(f.concepto) + '" placeholder="Concepto">' +
+        '<input type="text" inputmode="decimal" data-i="' + i + '" data-f="monto" value="' + esc(f.monto) + '" placeholder="Monto">' +
+        '<input type="date" data-i="' + i + '" data-f="fecha" value="' + esc(f.fecha) + '" style="grid-column:1 / -1;">' +
+        '<button type="button" class="btn-quitar-ref" data-quitar="' + i + '">🗑 Quitar</button></div>';
+    }).join('') : '<div class="msg-info" style="display:block;">Aún no hay cuotas. Genéralas arriba o agrega una.</div>') +
+    '</div><button type="button" class="btn-secundario" id="btnPlanAgregar" style="margin-top:0;">➕ Agregar cuota</button>' +
+    '<div class="cli-sub" id="plSuma" style="margin:12px 0;"></div><div id="errPlan" class="msg-error"></div>' +
+    '<div style="display:flex; gap:10px; flex-wrap:wrap;">' + btnHTML('btnPlanGuardar', 'Guardar plan', true) +
+    (cu.plan.length ? btnHTML('btnPlanQuitar', 'Quitar plan') : '') + '</div>';
+  cont.innerHTML = html;
+  actualizarSumaPlan();
+
+  const err = function(m) { const e = document.getElementById('errPlan'); e.textContent = m; e.style.display = 'block'; };
+  document.getElementById('btnPlanVolver').onclick = function() { verCuentaCaso(res.caso.id); };
+  document.getElementById('btnPlanAgregar').onclick = function() { cbPlanFilas.push({ concepto: 'Cuota ' + (cbPlanFilas.length + 1), monto: '', fecha: fechaHoyISO() }); renderPlan(); };
+  document.getElementById('btnPlanGenerar').onclick = function() {
+    const n = parseInt(document.getElementById('plN').value, 10);
+    const monto = parseMonto(document.getElementById('plMonto').value);
+    const f0 = document.getElementById('plFecha').value;
+    const frec = document.getElementById('plFrec').value;
+    if (!(n >= 1 && n <= 36)) return err('El número de cuotas debe estar entre 1 y 36.');
+    if (!(monto > 0)) return err('Escribe el monto a repartir.');
+    if (!f0) return err('Elige la fecha de la primera cuota.');
+    const base = Math.floor(monto / n * 100) / 100;
+    const filas = [];
+    let acum = 0;
+    for (let i = 0; i < n; i++) {
+      const m = (i === n - 1) ? Math.round((monto - acum) * 100) / 100 : base;
+      acum += m;
+      filas.push({ concepto: 'Cuota ' + (i + 1), monto: m.toFixed(2), fecha: fechaPlan(f0, frec, i) });
+    }
+    cbPlanFilas = filas;
+    renderPlan();
+  };
+  document.getElementById('btnPlanGuardar').onclick = async function() {
+    const filas = cbPlanFilas.map(function(f) { return { concepto: String(f.concepto || '').trim(), monto: parseMonto(f.monto), fecha: f.fecha }; });
+    if (!filas.length) return err('Agrega al menos una cuota, o usa "Quitar plan".');
+    for (let i = 0; i < filas.length; i++) {
+      if (!(filas[i].monto > 0)) return err('La cuota ' + (i + 1) + ' necesita un monto mayor a 0.');
+      if (!filas[i].fecha) return err('La cuota ' + (i + 1) + ' necesita una fecha.');
+    }
+    this.disabled = true;
+    let r = await apiConSesion('guardarPlanPagos', [res.caso.id, filas, false]);
+    if (!r.success && r.diferencia) {
+      if (!confirm(r.mensaje + '\n\n¿Guardar el plan así?')) { this.disabled = false; return; }
+      r = await apiConSesion('guardarPlanPagos', [res.caso.id, filas, true]);
+    }
+    this.disabled = false;
+    if (!r.success) { if (!r.sesionExpirada) err(r.mensaje); return; }
+    verCuentaCaso(res.caso.id, r.mensaje);
+  };
+  const bq = document.getElementById('btnPlanQuitar');
+  if (bq) bq.onclick = async function() {
+    if (!confirm('¿Quitar el plan de pagos? Ya no habrá avisos de cobro para este caso.')) return;
+    const r = await apiConSesion('guardarPlanPagos', [res.caso.id, [], true]);
+    if (!r.success) { if (!r.sesionExpirada) err(r.mensaje); return; }
+    verCuentaCaso(res.caso.id, r.mensaje);
+  };
+  cont.oninput = function(e) {
+    const el = e.target;
+    if (el.getAttribute('data-f')) { cbPlanFilas[Number(el.getAttribute('data-i'))][el.getAttribute('data-f')] = el.value; actualizarSumaPlan(); }
+  };
+  cont.onclick = function(e) {
+    const q = e.target.closest('[data-quitar]');
+    if (q) { cbPlanFilas.splice(Number(q.getAttribute('data-quitar')), 1); renderPlan(); }
+  };
+}
+
+// ---------- Formulario de pago ----------
+function configurarFormPagoPorForma() {
+  const f = document.getElementById('cbfForma').value;
+  const cfg = {
+    'Transferencia': ['Banco *', 'N° de comprobante de la transferencia *', 'Lo encuentras en el comprobante que te envía el cliente.'],
+    'Depósito': ['Banco del depósito *', 'N° de papeleta o comprobante *', 'Está en la papeleta del banco.'],
+    'Cheque': ['Banco emisor del cheque *', 'N° del cheque *', 'Si es posfechado, anótalo en las notas.'],
+    'Tarjeta': ['Banco o tarjeta (opcional)', 'N° de autorización o voucher (opcional)', '']
+  }[f];
+  const bloque = document.getElementById('cbfBloqueMedio');
+  if (!cfg) {
+    bloque.style.display = 'none';
+    document.getElementById('cbfBanco').value = '';
+    document.getElementById('cbfComprobante').value = '';
+    return;
+  }
+  bloque.style.display = 'block';
+  document.getElementById('cbfLblBanco').textContent = cfg[0];
+  document.getElementById('cbfLblComprobante').textContent = cfg[1];
+  document.getElementById('cbfAyudaMedio').textContent = cfg[2];
+}
+
+function renderAtajosMonto(cu) {
+  const a = [];
+  if (cu.saldo > 0.005) a.push(['Saldo completo · ' + dineroCb(cu.saldo), cu.saldo]);
+  if (cu.proxima && cu.proxima.faltante > 0.005) a.push(['Próxima cuota · ' + dineroCb(cu.proxima.faltante), cu.proxima.faltante]);
+  if (cu.vencido > 0.005) a.push(['Vencido · ' + dineroCb(cu.vencido), cu.vencido]);
+  document.getElementById('cbfAtajos').innerHTML = a.map(function(x) { return '<button type="button" class="chip-sug" data-m="' + x[1].toFixed(2) + '">' + esc(x[0]) + '</button>'; }).join('');
+}
+
+function seleccionarCasoCb(c, bloqueado) {
+  cbCasoElegido = c;
+  const cu = c.cuenta;
+  const el = document.getElementById('cbfCasoElegido');
+  el.innerHTML = '<div class="cliente-confirmado">' +
+    '<div style="display:flex; justify-content:space-between; gap:8px;"><strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+    '<div class="cli-sub">👤 ' + esc(c.clienteNombre || '') + (c.clienteIdentificacion ? ' · ' + esc(c.clienteIdentificacion) : '') + '</div>' +
+    (cu ? (cu.sinHonorario ? '<div class="cli-sub">⚠️ Este caso no tiene honorario definido.</div>'
+      : '<div class="cli-sub">Total ' + esc(dineroCb(cu.total)) + ' · Pagado ' + esc(dineroCb(cu.pagadoNeto)) + ' · <b>Saldo ' + esc(dineroCb(cu.saldo)) + '</b></div>') : '') +
+    '</div>' + (bloqueado ? '' : '<button type="button" class="btn-secundario" id="btnCbfCambiarCaso" style="width:auto; margin-top:10px;">Cambiar caso</button>');
+  el.style.display = 'block';
+  document.getElementById('cbfBuscadorCaso').style.display = 'none';
+  if (!bloqueado) document.getElementById('btnCbfCambiarCaso').onclick = function() {
+    cbCasoElegido = null;
+    el.style.display = 'none';
+    document.getElementById('cbfBuscadorCaso').style.display = 'block';
+    document.getElementById('cbfAtajos').innerHTML = '';
+  };
+  if (cu) {
+    renderAtajosMonto(cu);
+    if (!cbConceptoTocado && !cbEditandoId) document.getElementById('cbfConcepto').value = cu.nPagos > 0 ? 'Abono o cuota' : 'Anticipo';
+  }
+}
+
+async function buscarCasosCb() {
+  const mi = ++seqCbCaso;
+  const cont = document.getElementById('cbfResultadosCaso');
+  const texto = document.getElementById('cbfBuscarCaso').value.trim();
+  if (texto.length < 2) { cont.innerHTML = ''; return; }
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Buscando...</div>';
+  try {
+    const res = await apiConSesion('buscarCasosParaCobro', [texto]);
+    if (mi !== seqCbCaso) return;
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    if (!res.casos.length) { cont.innerHTML = '<div class="msg-info" style="display:block;">No se encontró ningún caso.</div>'; return; }
+    cbResultadosCaso = res.casos;
+    cont.innerHTML = res.casos.map(function(c, i) {
+      return '<div class="tarjeta-cli" data-i="' + i + '"><div style="display:flex; justify-content:space-between; gap:8px;"><strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+        '<div class="cli-sub">👤 ' + esc(c.clienteNombre) + '</div><div class="cli-sub">Saldo ' + esc(dineroCb(c.cuenta.saldo)) + ' · ' + esc(c.estado) + '</div></div>';
+    }).join('');
+  } catch (e) {
+    if (mi === seqCbCaso) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+function limpiarFormPago() {
+  ['cbfBuscarCaso', 'cbfMonto', 'cbfPagadoPor', 'cbfBanco', 'cbfComprobante', 'cbfRetencion', 'cbfFactura', 'cbfNotas'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('cbfResultadosCaso').innerHTML = '';
+  document.getElementById('cbfAtajos').innerHTML = '';
+  document.getElementById('cbfCasoElegido').style.display = 'none';
+  document.getElementById('cbfBuscadorCaso').style.display = 'block';
+  document.getElementById('cbfFecha').value = fechaHoyISO();
+  document.getElementById('cbfFecha').max = fechaHoyISO();
+  document.getElementById('cbfConcepto').value = 'Abono o cuota';
+  document.getElementById('cbfForma').value = 'Efectivo';
+  document.getElementById('errorCbForm').style.display = 'none';
+  cbConceptoTocado = false;
+  configurarFormPagoPorForma();
+}
+
+// opts: { caso, editar, origen }
+async function abrirFormPago(opts) {
+  opts = opts || {};
+  activarSeccionPanel('secCobros');
+  limpiarErrorCb();
+  const ok = await asegurarConfigCobros();
+  if (!ok) return;
+  const ed = opts.editar || null;
+  cbEditandoId = ed ? ed.id : null;
+  if (!ed) cbOrigen = opts.origen || { tipo: 'pendientes' };
+  cbCasoElegido = null;
+  limpiarFormPago();
+  document.getElementById('cbfMonto').readOnly = !!ed;
+  cbMostrar('form', ed ? 'Editar pago' : 'Registrar pago', ed ? 'El monto y el caso no se cambian: si hay error, anula el pago y regístralo de nuevo.' : 'Los campos con * son obligatorios.');
+  if (opts.caso) seleccionarCasoCb(opts.caso, !!ed);
+  if (ed) {
+    document.getElementById('cbfMonto').value = Number(ed.monto).toFixed(2);
+    document.getElementById('cbfFecha').value = ed.fecha;
+    document.getElementById('cbfConcepto').value = ed.concepto;
+    document.getElementById('cbfForma').value = ed.forma;
+    document.getElementById('cbfPagadoPor').value = ed.pagadoPor;
+    configurarFormPagoPorForma();
+    document.getElementById('cbfBanco').value = ed.banco;
+    document.getElementById('cbfComprobante').value = ed.comprobante;
+    document.getElementById('cbfRetencion').value = ed.retencion > 0 ? Number(ed.retencion).toFixed(2) : '';
+    document.getElementById('cbfFactura').value = ed.factura;
+    document.getElementById('cbfNotas').value = ed.notas;
+  }
+}
+
+function enviarPago(datos) {
+  return cbEditandoId ? apiConSesion('editarPago', [cbEditandoId, datos]) : apiConSesion('registrarPago', [datos]);
+}
+
+async function guardarFormPago() {
+  const btn = document.getElementById('btnCbfGuardar');
+  const err = document.getElementById('errorCbForm');
+  err.style.display = 'none';
+  function mostrarError(m) { err.textContent = m; err.style.display = 'block'; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+
+  const v = function(id) { return document.getElementById(id).value.trim(); };
+  if (!cbCasoElegido) return mostrarError('Elige el caso.');
+  const datos = {
+    idCaso: cbCasoElegido.id, monto: v('cbfMonto'), fecha: v('cbfFecha'), concepto: v('cbfConcepto'), forma: v('cbfForma'),
+    banco: v('cbfBanco'), comprobante: v('cbfComprobante'), pagadoPor: v('cbfPagadoPor'),
+    retencion: v('cbfRetencion'), factura: v('cbfFactura'), notas: v('cbfNotas'), confirmarDuplicado: false, confirmarExceso: false
+  };
+  if (!(parseMonto(datos.monto) > 0)) return mostrarError('Escribe el monto recibido.');
+  if (!datos.fecha) return mostrarError('Pon la fecha del pago.');
+  if (['Transferencia', 'Depósito', 'Cheque'].indexOf(datos.forma) >= 0) {
+    if (!datos.banco) return mostrarError('Escribe el banco.');
+    if (!datos.comprobante) return mostrarError(datos.forma === 'Cheque' ? 'Escribe el N° del cheque.' : 'Escribe el N° de comprobante.');
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    let res = await enviarPago(datos);
+    while (!res.success && (res.duplicado || res.exceso)) {
+      if (!confirm(res.mensaje + '\n\n¿Registrarlo de todos modos?')) return;
+      if (res.duplicado) datos.confirmarDuplicado = true;
+      if (res.exceso) datos.confirmarExceso = true;
+      res = await enviarPago(datos);
+    }
+    if (!res.success) { if (!res.sesionExpirada) mostrarError(res.mensaje || 'No se pudo guardar.'); return; }
+    const idCaso = cbCasoElegido.id;
+    await verPago(cbEditandoId || res.idPago, res.mensaje);
+    if (res.sugerirCierre) await ofrecerCierreCaso(idCaso);
+  } catch (e) {
+    mostrarError(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar pago';
+  }
+}
+
+// ---------- Recibo (detalle del pago) ----------
+function mensajeRecibo(p, cli, caso, saldoDespues) {
+  let t = 'Buen día ' + (cli ? cli.nombre : '') + '. Confirmamos la recepción de ' + usd(p.monto) + ' por concepto de ' + p.concepto.toLowerCase();
+  if (caso) t += ' de su caso «' + caso.descripcion + '»';
+  t += ', pagado el ' + fechaLarga(p.fecha) + ' por ' + p.forma.toLowerCase() + (p.comprobante ? ' (comprobante N° ' + p.comprobante + ')' : '') + '. Recibo N° ' + p.id + '.';
+  if (saldoDespues > 0.005) t += ' Su saldo pendiente es de ' + usd(saldoDespues) + '.';
+  else t += ' Su cuenta queda al día. ¡Gracias!';
+  return t + ' ' + NOMBRE_FIRMA_UI;
+}
+
+async function verPago(id, mensajeOk, origen) {
+  if (origen) cbOrigen = origen;
+  activarSeccionPanel('secCobros');
+  limpiarErrorCb();
+  const ok = await asegurarConfigCobros();
+  if (!ok) return;
+  cbMostrar('recibo', 'Recibo de pago', '');
+  const cont = document.getElementById('cbVistaRecibo');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  const volver = '<button type="button" class="btn-secundario" id="btnCbVolver" style="width:auto; margin:0 0 14px;">← Volver</button>';
+
+  try {
+    const res = await apiConSesion('obtenerPago', [id]);
+    if (!res.success) {
+      cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      document.getElementById('btnCbVolver').onclick = volverCobros;
+      return;
+    }
+    const p = res.pago, cli = res.cliente, caso = res.caso, vig = p.estado === 'Vigente';
+    const wa = telefonoWa(cli ? (cli.whatsapp || cli.telefono) : '');
+
+    let html = volver;
+    if (mensajeOk) html += '<div class="msg-info" style="display:block;">✅ ' + esc(mensajeOk) + '</div>';
+    html += '<div class="cli-sub" style="font-weight:800; letter-spacing:1px;">RECIBO N° ' + esc(p.id) + '</div>' +
+      '<div style="font-size:28px; font-weight:800; margin:2px 0 6px;">' + esc(dineroCb(p.monto)) + '</div>' +
+      '<div style="margin-bottom:12px;">' + (vig ? '<span class="estado-pill sp-ok">Vigente</span>' : '<span class="estado-pill sp-vencido">Anulado</span>') + '</div>';
+    html += '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px;">' + btnHTML('btnCbRecibo', '📄 Recibo PDF', true) +
+      (wa && vig ? '<a href="https://wa.me/' + esc(wa) + '?text=' + encodeURIComponent(mensajeRecibo(p, cli, caso, res.saldoDespues)) + '" target="_blank" rel="noopener" class="btn-secundario" style="display:inline-block; width:auto; margin:0; padding:9px 14px; font-size:13px; text-decoration:none;">💬 Enviar por WhatsApp</a>' : '') +
+      (caso ? btnHTML('btnCbVerCuenta', '📂 Ver cuenta') : '') + (vig ? btnHTML('btnCbEditarPago', '✏️ Editar') : '') + '</div>' +
+      '<div id="cbPdfPanel" style="margin-bottom:12px;"></div>';
+
+    html += filaFicha('Fecha', fechaLarga(p.fecha)) + filaFicha('Concepto', p.concepto) + filaFicha('Forma de pago', p.forma) + filaFicha('Banco', p.banco) +
+      filaFicha('Comprobante N°', p.comprobante) + filaFicha('Pagado por', p.pagadoPor) +
+      (p.retencion > 0 ? filaFicha('Retención', dineroCb(p.retencion)) + filaFicha('Efectivo realmente recibido', dineroCb(p.monto - p.retencion)) : '') +
+      filaFicha('Factura N°', p.factura) + filaFicha('Notas', p.notas) +
+      (caso ? filaFicha('Caso', caso.descripcion + ' (' + caso.id + ')') : '') + filaFicha('Cliente', cli ? cli.nombre : '') +
+      (vig ? filaFicha('Saldo después de este pago', dineroCb(Math.max(res.saldoDespues, 0))) : '') +
+      filaFicha('Registrado', [p.fechaRegistro, p.registradoPor].filter(Boolean).join(' · '));
+
+    if (vig) {
+      html += '<div class="grupo-form">Anular</div><div class="cli-sub">No se borra: queda como anulado y el saldo del caso se recalcula.</div>' + btnHTML('btnCbAnularPago', '🗑 Anular pago');
+    } else {
+      html += '<div class="msg-info" style="display:block; margin-top:14px;">Pago anulado' + (p.motivoAnulacion ? ': ' + esc(p.motivoAnulacion) : '') + '.</div>' + btnHTML('btnCbRestaurarPago', '♻️ Restaurar pago');
+    }
+    cont.innerHTML = html;
+
+    const on = function(idb, fn) { const el = document.getElementById(idb); if (el) el.onclick = fn; };
+    on('btnCbVolver', volverCobros);
+    on('btnCbRecibo', function() { prepararPdfCb(this, 'generarReciboPdf', p.id); });
+    on('btnCbVerCuenta', function() { verCuentaCaso(caso.id, '', { tipo: 'pagos' }); });
+    on('btnCbEditarPago', function() { abrirFormPago({ editar: p, caso: casoCbDesde(res) }); });
+    on('btnCbAnularPago', async function() {
+      const v = await modalCobros({
+        titulo: 'Anular pago', texto: 'El pago queda guardado como anulado y el saldo del caso se recalcula.',
+        campos: [
+          { id: 'motivo', etiqueta: 'Motivo', tipo: 'select', opciones: cbConfig.motivosAnular, requerido: true },
+          { id: 'detalle', etiqueta: 'Detalle (opcional)', tipo: 'textarea' },
+          { id: 'ok', etiqueta: 'Entiendo que este recibo quedará marcado como ANULADO.', tipo: 'check', requerido: true }
+        ], confirmar: 'Anular pago'
+      });
+      if (!v) return;
+      const r = await apiConSesion('anularPago', [p.id, 'Anulado', v.motivo + (v.detalle ? ': ' + v.detalle : '')]);
+      if (!r.success) { if (!r.sesionExpirada) mostrarErrorCb(r.mensaje); return; }
+      verPago(p.id, r.mensaje);
+    });
+    on('btnCbRestaurarPago', async function() {
+      if (!confirm('¿Restaurar este pago? Volverá a contar en el saldo del caso.')) return;
+      const r = await apiConSesion('anularPago', [p.id, 'Vigente', '']);
+      if (!r.success) { if (!r.sesionExpirada) mostrarErrorCb(r.mensaje); return; }
+      verPago(p.id, r.mensaje);
+    });
+  } catch (e) {
+    cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+    document.getElementById('btnCbVolver').onclick = volverCobros;
+  }
+}
+
+// ---------- Pagos recibidos ----------
+function renderPeriodos() {
+  document.getElementById('cbPeriodos').innerHTML = CB_PERIODOS.map(function(p) {
+    return '<button type="button" class="tab-caso' + (cbPeriodo === p[0] ? ' activa' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>';
+  }).join('');
+}
+
+function abrirListaPagos() {
+  document.getElementById('cbPagosBuscar').value = '';
+  document.getElementById('cbPagosForma').value = '';
+  cbMostrar('pagos', 'Pagos recibidos', 'Todos los cobros registrados, cada uno con su recibo.');
+  renderPeriodos();
+  cargarPagos();
+}
+
+function renderResumenPagos(r) {
+  let html = '<div style="font-size:11.5px; font-weight:800; color:var(--dorado); letter-spacing:1px;">TOTAL RECIBIDO</div>' +
+    '<div style="font-size:24px; font-weight:800;">' + esc(dineroCb(r.total)) + '</div>' +
+    '<div class="cli-sub" style="margin-top:2px;">' + r.cantidad + plural(r.cantidad, ' pago', ' pagos') + (r.anulados ? ' · ' + r.anulados + ' anulado(s) no cuentan' : '') + '</div>';
+  const partes = Object.keys(r.porForma).filter(function(k) { return r.porForma[k] > 0; }).map(function(k) { return k + ' ' + dineroCb(r.porForma[k]); });
+  if (partes.length) html += '<div class="cli-sub">' + esc(partes.join(' · ')) + '</div>';
+  if (r.retenido > 0) html += '<div class="cli-sub">Retenciones del cliente: ' + esc(dineroCb(r.retenido)) + ' · Dinero realmente recibido: ' + esc(dineroCb(r.total - r.retenido)) + '</div>';
+  document.getElementById('cbPagosResumen').innerHTML = html;
+}
+
+async function cargarPagos() {
+  const mi = ++seqCbPagos;
+  const cont = document.getElementById('cbPagosLista');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  try {
+    const res = await apiConSesion('listarPagos', [{
+      periodo: cbPeriodo, texto: document.getElementById('cbPagosBuscar').value.trim(), forma: document.getElementById('cbPagosForma').value
+    }]);
+    if (mi !== seqCbPagos) return;
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    renderResumenPagos(res.resumen);
+    cont.innerHTML = res.pagos.length ? res.pagos.map(function(p) { return tarjetaPagoHTML(p, true); }).join('') +
+      (res.truncado ? '<div class="cli-sub">Mostrando los primeros 300. Usa el buscador para acotar.</div>' : '')
+      : '<div class="msg-info" style="display:block;">No hay pagos en este período.</div>';
+  } catch (e) {
+    if (mi === seqCbPagos) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// ---------- Pestaña "Pagos" dentro de la ficha del caso ----------
+async function cargarPagosDeCaso(c, cli, caja) {
+  caja.className = '';
+  caja.onclick = null;
+  caja.innerHTML = '<div class="msg-info" style="display:block;">Cargando pagos...</div>';
+  try {
+    const res = await apiConSesion('obtenerCuentaCaso', [c.id]);
+    if (!res.success) { caja.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    const cu = res.cuenta;
+    let html = '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">' +
+      '<button type="button" class="btn-primario" data-cb="pagar" style="width:auto; padding:9px 14px; font-size:13px;">+ Registrar pago</button>' +
+      '<button type="button" class="btn-secundario" data-cb="cuenta" style="width:auto; margin:0; padding:9px 14px; font-size:13px;">📂 Cuenta completa</button></div>';
+    html += '<div class="cli-sub" style="margin-bottom:12px;">' + esc(cu.sinHonorario ? '⚠️ Sin honorario definido'
+      : 'Total ' + dineroCb(cu.total) + ' · Pagado ' + dineroCb(cu.pagadoNeto) + ' · Saldo ' + dineroCb(cu.saldo)) + '</div>';
+    if (cu.proxima && cu.saldo > 0.005) html += '<div style="margin-bottom:12px;">' + pillCuota(cu.proxima) + '</div>';
+    html += res.pagos.length ? res.pagos.slice(0, 10).map(function(p) { return tarjetaPagoHTML(p, false); }).join('') : '<div class="msg-info" style="display:block;">Aún no hay pagos registrados.</div>';
+    caja.innerHTML = html;
+    caja.onclick = function(ev) {
+      const b = ev.target.closest('[data-cb]');
+      if (b) {
+        if (b.getAttribute('data-cb') === 'pagar') abrirFormPago({ caso: casoCbDesde(res), origen: { tipo: 'caso', idCaso: c.id } });
+        else verCuentaCaso(c.id, '', { tipo: 'caso', idCaso: c.id });
+        return;
+      }
+      const t = ev.target.closest('.tarjeta-cli[data-idpago]');
+      if (t) verPago(t.getAttribute('data-idpago'), '', { tipo: 'caso', idCaso: c.id });
+    };
+  } catch (e) {
+    caja.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// ---------- Eventos ----------
+document.getElementById('btnCbNuevoPago').addEventListener('click', function() {
+  abrirFormPago({ origen: { tipo: document.getElementById('cbVistaPagos').style.display === 'block' ? 'pagos' : 'pendientes' } });
+});
+
+document.getElementById('cbPendResumen').addEventListener('click', function(e) {
+  const chip = e.target.closest('.chip-resumen');
+  if (!chip) return;
+  cbPendVista = chip.getAttribute('data-vista');
+  cargarPendientes();
+});
+document.getElementById('cbPendBuscar').addEventListener('input', function() { clearTimeout(tmrCbPend); tmrCbPend = setTimeout(cargarPendientes, 350); });
+document.getElementById('cbPendOrden').addEventListener('change', cargarPendientes);
+
+document.getElementById('cbPendLista').addEventListener('click', function(e) {
+  const b = e.target.closest('[data-accion]');
+  if (b) {
+    const it = cbPendItems[b.getAttribute('data-idcaso')];
+    const a = b.getAttribute('data-accion');
+    if (a === 'recordar') recordarPago(it);
+    else if (a === 'pagar') {
+      abrirFormPago({
+        caso: { id: it.idCaso, descripcion: it.descripcion, materia: it.materia, numeroProceso: it.numeroProceso, estado: it.estado, clienteNombre: it.clienteNombre, clienteIdentificacion: '',
+          cuenta: { total: it.total, pagadoNeto: it.pagadoNeto, saldo: it.saldo, vencido: it.vencido, proxima: it.proxima, nPagos: it.ultimoPago ? 1 : 0, sinHonorario: it.sinHonorario } },
+        origen: { tipo: 'pendientes' }
+      });
+    } else if (a === 'definir') {
+      apiConSesion('obtenerCuentaCaso', [it.idCaso]).then(function(res) { if (res.success) { cbCuentaActual = res; accionDefinirHonorario(res).then(cargarPendientes); } });
+    }
+    return;
+  }
+  const t = e.target.closest('.tarjeta-cli[data-idcaso]');
+  if (t) verCuentaCaso(t.getAttribute('data-idcaso'), '', { tipo: 'pendientes' });
+});
+
+document.getElementById('cbPeriodos').addEventListener('click', function(e) {
+  const b = e.target.closest('[data-p]');
+  if (!b) return;
+  cbPeriodo = b.getAttribute('data-p');
+  renderPeriodos();
+  cargarPagos();
+});
+document.getElementById('cbPagosBuscar').addEventListener('input', function() { clearTimeout(tmrCbPagos); tmrCbPagos = setTimeout(cargarPagos, 350); });
+document.getElementById('cbPagosForma').addEventListener('change', cargarPagos);
+document.getElementById('cbPagosLista').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli[data-idpago]');
+  if (t) verPago(t.getAttribute('data-idpago'), '', { tipo: 'pagos' });
+});
+
+document.getElementById('cbBuscarInput').addEventListener('input', function() { clearTimeout(tmrCbBuscar); tmrCbBuscar = setTimeout(buscarCuentas, 350); });
+document.getElementById('cbBuscarResultados').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli[data-idcaso]');
+  if (t) verCuentaCaso(t.getAttribute('data-idcaso'), '', { tipo: 'buscar' });
+});
+
+// Formulario de pago
+document.getElementById('cbfForma').addEventListener('change', configurarFormPagoPorForma);
+document.getElementById('cbfConcepto').addEventListener('change', function() { cbConceptoTocado = true; });
+document.getElementById('cbfMonto').addEventListener('input', function() {
+  this.value = this.value.replace(/[^\d.,]/g, '');
+  const cu = cbCasoElegido && cbCasoElegido.cuenta;
+  if (cu && !cbConceptoTocado && !cbEditandoId && cu.saldo > 0.005 && Math.abs(parseMonto(this.value) - cu.saldo) < 0.005) {
+    document.getElementById('cbfConcepto').value = 'Pago final (saldo)';
+  }
+});
+document.getElementById('cbfRetencion').addEventListener('input', function() { this.value = this.value.replace(/[^\d.,]/g, ''); });
+document.getElementById('cbfAtajos').addEventListener('click', function(e) {
+  const b = e.target.closest('[data-m]');
+  if (b) { document.getElementById('cbfMonto').value = b.getAttribute('data-m'); document.getElementById('cbfMonto').dispatchEvent(new Event('input')); }
+});
+document.getElementById('cbfBuscarCaso').addEventListener('input', function() { clearTimeout(tmrCbCaso); tmrCbCaso = setTimeout(buscarCasosCb, 350); });
+document.getElementById('cbfResultadosCaso').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli');
+  if (t && cbResultadosCaso[Number(t.getAttribute('data-i'))]) seleccionarCasoCb(cbResultadosCaso[Number(t.getAttribute('data-i'))], false);
+});
+document.getElementById('btnCbfGuardar').addEventListener('click', guardarFormPago);
+document.getElementById('btnCbfCancelar').addEventListener('click', function() {
+  if (cbEditandoId) verPago(cbEditandoId, '');
+  else volverCobros();
 });
   </script>
 </body>
