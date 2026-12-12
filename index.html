@@ -628,8 +628,11 @@ details.tarjeta-paso summary { cursor: pointer; font-weight: 800; font-size: 13p
 
   <button class="menu-btn menu-grupo" data-sub="subGastos">🧾 Gastos ▾</button>
   <div id="subGastos" class="menu-sub">
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Gastos · Gasto de un caso">• Gasto del caso</button>
-    <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Gastos · Gasto del despacho">• Gasto del despacho</button>
+    <button class="menu-btn" data-seccion="secGastos" data-modo="nuevo">• Nuevo gasto</button>
+<button class="menu-btn" data-seccion="secGastos" data-modo="historial">• Historial del despacho</button>
+<button class="menu-btn" data-seccion="secGastos" data-modo="porcargar">• Por cobrar al cliente</button>
+<button class="menu-btn" data-seccion="secGastos" data-modo="fijos">• Gastos fijos</button>
+<button class="menu-btn" data-seccion="secGastos" data-modo="personales">• Gastos personales</button>
   </div>
 
   <button class="menu-btn" data-seccion="secPlaceholder" data-titulo="Reportes">📊 Reportes</button>
@@ -1268,6 +1271,127 @@ details.tarjeta-paso summary { cursor: pointer; font-weight: 800; font-size: 13p
 
 <!-- VENTANA DE CONFIRMACIÓN (pop-up) -->
 <div id="cbModal" class="modal-fondo"><div class="modal-caja" id="cbModalCaja"></div></div>
+
+        <!-- SECCIÓN: GASTOS -->
+<div id="secGastos" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
+  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+    <div>
+      <div class="titulo-principal" id="gsTitulo" style="text-align:left;">Gastos</div>
+      <div class="subtitulo" id="gsSubtitulo" style="text-align:left; margin-bottom:0;"></div>
+    </div>
+    <button type="button" id="btnGsNuevo" class="btn-primario" style="width:auto; padding:10px 16px; font-size:13px;">+ Nuevo gasto</button>
+  </div>
+  <div id="gsError" class="msg-error"></div>
+
+  <!-- LISTA -->
+  <div id="gsVistaLista" style="display:none;">
+    <div class="tabs-caso" id="gsPeriodos"></div>
+    <div id="gsResumen" class="tarjeta-paso"></div>
+    <div id="gsChipsVista" class="resumen-casos"></div>
+    <div class="campo" style="margin-bottom:10px;"><input type="text" id="gsBuscar" placeholder="Buscar por descripción, proveedor, factura o caso..."></div>
+    <div class="fila-2">
+      <div class="campo" style="margin-bottom:10px;"><select id="gsFiltroAmbito"><option value="Despacho">Oficina y casos</option><option value="Oficina">Solo oficina</option><option value="Caso">Solo casos</option></select></div>
+      <div class="campo" style="margin-bottom:10px;"><select id="gsFiltroCategoria"></select></div>
+    </div>
+    <div class="campo" style="margin-bottom:10px;"><select id="gsFiltroForma"></select></div>
+    <div id="gsLista"></div>
+  </div>
+
+  <!-- FORMULARIO -->
+  <div id="gsVistaForm" style="display:none;">
+    <div class="tabs-caso" id="gsfAmbitos"></div>
+    <div class="cli-sub" id="gsfAvisoPersonal" style="display:none; margin-bottom:12px;">🔒 Los gastos personales solo los ves tú y no entran en la caja del despacho.</div>
+
+    <div id="gsfBloqueCaso" class="tarjeta-paso" style="display:none;">
+      <div class="grupo-form" style="margin-top:0;">Caso *</div>
+      <div id="gsfBuscadorCaso">
+        <div class="campo" style="margin-bottom:10px;">
+          <label for="gsfBuscarCaso">Buscar por cliente, N° de proceso o descripción</label>
+          <input type="text" id="gsfBuscarCaso" autocomplete="off">
+        </div>
+        <div id="gsfResultadosCaso"></div>
+      </div>
+      <div id="gsfCasoElegido" style="display:none;"></div>
+    </div>
+
+    <div class="fila-2">
+      <div class="campo"><label for="gsfMonto">Monto (US$) *</label><input type="text" id="gsfMonto" inputmode="decimal" placeholder="0.00"></div>
+      <div class="campo"><label for="gsfFecha">Fecha *</label><input type="date" id="gsfFecha"></div>
+    </div>
+    <div class="fila-2">
+      <div class="campo"><label for="gsfCategoria">Categoría *</label><select id="gsfCategoria"></select></div>
+      <div class="campo"><label for="gsfForma">Forma de pago *</label><select id="gsfForma"></select></div>
+    </div>
+    <div class="campo"><label for="gsfDescripcion">¿Qué fue? *</label><input type="text" id="gsfDescripcion" maxlength="200" placeholder="Ej. Copias certificadas del expediente"></div>
+    <div class="fila-2">
+      <div class="campo"><label for="gsfProveedor">Proveedor o lugar</label><input type="text" id="gsfProveedor" list="gsProveedores" maxlength="120" autocomplete="off"></div>
+      <div class="campo"><label for="gsfFactura">N° de factura o nota de venta</label><input type="text" id="gsfFactura" maxlength="30"></div>
+    </div>
+    <datalist id="gsProveedores"></datalist>
+    <div class="campo" id="gsfBloqueComprobante" style="display:none;"><label for="gsfComprobante" id="gsfLblComprobante">N° de comprobante</label><input type="text" id="gsfComprobante" maxlength="60"></div>
+
+    <div class="tarjeta-paso" id="gsfBloqueCobro" style="display:none;">
+      <div class="grupo-form" style="margin-top:0;">💰 ¿Se le cobra al cliente?</div>
+      <div class="campo">
+        <select id="gsfCobrar">
+          <option value="ahora">Sí, cobrarlo ahora (se suma a su cuenta)</option>
+          <option value="despues">Lo decido después</option>
+          <option value="no">No, lo asume el despacho</option>
+        </select>
+      </div>
+      <div class="campo" id="gsfBloqueMontoCobrar" style="margin-bottom:0;">
+        <label for="gsfMontoCobrar">Monto a cobrar (opcional)</label>
+        <input type="text" id="gsfMontoCobrar" inputmode="decimal" placeholder="Vacío = el mismo monto del gasto">
+      </div>
+    </div>
+
+    <div class="tarjeta-paso">
+      <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:10px;">
+        <input type="checkbox" id="gsfDeducible" style="width:auto; margin:0;"> 🧾 Deducible (tengo factura a mi nombre)
+      </label>
+      <label id="gsfBloqueReembolso" style="display:flex; align-items:center; gap:8px; font-size:13px; margin:0;">
+        <input type="checkbox" id="gsfReembolso" style="width:auto; margin:0;"> Lo pagó una socia de su bolsillo (queda por reembolsar)
+      </label>
+    </div>
+
+    <div class="tarjeta-paso">
+      <div class="grupo-form" style="margin-top:0;">📷 Comprobante (foto o PDF)</div>
+      <input type="file" id="gsfArchivo" accept="image/*,application/pdf">
+      <div class="cli-sub" id="gsfArchivoInfo">Toma una foto de la factura o del recibo.</div>
+    </div>
+
+    <div class="campo"><label for="gsfNotas">Notas</label><textarea id="gsfNotas" maxlength="500"></textarea></div>
+    <div id="errorGsForm" class="msg-error"></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="button" id="btnGsfGuardar" class="btn-primario" style="width:auto; padding:12px 22px;">Guardar gasto</button>
+      <button type="button" id="btnGsfCancelar" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button>
+    </div>
+  </div>
+
+  <div id="gsVistaDetalle" style="display:none;"></div>
+  <div id="gsVistaFijos" style="display:none;"></div>
+
+  <!-- FORMULARIO DE GASTO FIJO -->
+  <div id="gsVistaFijoForm" style="display:none;">
+    <div class="fila-2">
+      <div class="campo"><label for="gsxAmbito">Tipo</label><select id="gsxAmbito"><option value="Oficina">Oficina</option><option value="Personal">Personal</option></select></div>
+      <div class="campo"><label for="gsxCategoria">Categoría *</label><select id="gsxCategoria"></select></div>
+    </div>
+    <div class="campo"><label for="gsxDescripcion">¿Qué es? *</label><input type="text" id="gsxDescripcion" maxlength="120" placeholder="Ej. Arriendo de la oficina"></div>
+    <div class="campo"><label for="gsxProveedor">Proveedor</label><input type="text" id="gsxProveedor" list="gsProveedores" maxlength="120" autocomplete="off"></div>
+    <div class="fila-2">
+      <div class="campo"><label for="gsxMonto">Monto aproximado (US$) *</label><input type="text" id="gsxMonto" inputmode="decimal"></div>
+      <div class="campo"><label for="gsxDia">Día del mes en que se paga *</label><input type="text" id="gsxDia" inputmode="numeric" placeholder="1 a 31"></div>
+    </div>
+    <div class="campo"><label for="gsxForma">Forma de pago habitual</label><select id="gsxForma"></select></div>
+    <label style="display:flex; align-items:center; gap:8px; font-size:13px; margin-bottom:14px;"><input type="checkbox" id="gsxActivo" checked style="width:auto; margin:0;"> Activo (me avisa cuando toca pagar)</label>
+    <div id="errorGsFijo" class="msg-error"></div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <button type="button" id="btnGsxGuardar" class="btn-primario" style="width:auto; padding:12px 22px;">Guardar gasto fijo</button>
+      <button type="button" id="btnGsxCancelar" class="btn-secundario" style="width:auto; margin-top:0;">Cancelar</button>
+    </div>
+  </div>
+</div>
         <!-- SECCIÓN 2: INICIO -->
         <div id="secInicio" class="seccion-panel" style="display:none; background:var(--blanco); border:1.5px solid var(--borde); border-radius:18px; padding:22px 18px; box-shadow:0 10px 28px rgba(44,29,24,0.06);">
           <div class="titulo-principal" style="text-align:left;">Inicio</div>
@@ -1685,6 +1809,10 @@ document.querySelectorAll('#menuLateralDesplegable [data-seccion]').forEach(btn 
     }
         if (sec === 'secCobros') {
       abrirCobrosModo(modo || 'pendientes');
+    }
+
+        if (sec === 'secGastos') {
+      abrirGastosModo(modo || 'historial');
     }
     cerrarMenuLateral();
   });
@@ -2444,7 +2572,7 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
 
     // Expediente (pestañas)
     html += '<div class="grupo-form">Expediente</div><div class="tabs-caso">' +
-      ['Actuaciones', 'Agenda', 'Pagos', 'Documentos'].map(function(t, i) {
+      ['Actuaciones', 'Agenda', 'Pagos', 'Gastos', 'Documentos'].map(function(t, i) {
         return '<button type="button" class="tab-caso' + (i === 0 ? ' activa' : '') + '" data-tab="' + t + '">' + t + '</button>';
       }).join('') +
     '</div><div class="msg-info" id="tabCasoContenido" style="display:block;">Aquí irá: Actuaciones del caso (módulo en construcción).</div>';
@@ -2463,7 +2591,7 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
     document.getElementById('btnCambiarEstadoCaso').onclick = function() { cambiarEstadoCasoUI(c); };
 
     // --- INICIO DEL BLOQUE ACTUALIZADO ---
-       cont.querySelectorAll('.tab-caso').forEach(function(b) {
+          cont.querySelectorAll('.tab-caso').forEach(function(b) {
       b.onclick = function() {
         cont.querySelectorAll('.tab-caso').forEach(function(x) { x.classList.remove('activa'); });
         b.classList.add('activa');
@@ -2472,6 +2600,7 @@ async function verFichaCaso(idCaso, mensajeOk, origen) {
         if (tab === 'Actuaciones') cargarActuacionesDeCaso(c, cli, caja);
         else if (tab === 'Agenda') cargarAgendaDeCaso(c, cli, caja);
         else if (tab === 'Pagos') cargarPagosDeCaso(c, cli, caja);
+        else if (tab === 'Gastos') cargarGastosDeCaso(c, cli, caja);
         else {
           caja.className = 'msg-info';
           caja.onclick = null;
@@ -5553,6 +5682,708 @@ document.getElementById('btnCbfGuardar').addEventListener('click', guardarFormPa
 document.getElementById('btnCbfCancelar').addEventListener('click', function() {
   if (cbEditandoId) verPago(cbEditandoId, '');
   else volverCobros();
+});
+    // ==================== GASTOS ====================
+const GS_VISTAS = { lista: 'gsVistaLista', form: 'gsVistaForm', detalle: 'gsVistaDetalle', fijos: 'gsVistaFijos', fijoform: 'gsVistaFijoForm' };
+const GS_AMBITOS = [['Oficina', '🏢 Oficina'], ['Caso', '⚖️ De un caso'], ['Personal', '🙋 Personal']];
+
+let gsConfig = null, gsConfigToken = null;
+let gsModo = 'historial';
+let gsAmbitoLista = 'Despacho';
+let gsVista = 'todos';
+let gsPeriodo = 'mes';
+let gsOrigen = { tipo: 'lista' };
+let gsEditando = null;
+let gsAmbitoForm = 'Oficina';
+let gsCasoElegido = null;
+let gsResultadosCaso = [];
+let gsFijoActual = null;
+let gsFijoEditando = null;
+let gsArchivo = null;
+let gsFijosDatos = {};
+let seqGsLista = 0, seqGsCaso = 0;
+let tmrGsBuscar = null, tmrGsCaso = null;
+
+// ---------- Ayudas ----------
+function mostrarErrorGs(msg) { const e = document.getElementById('gsError'); e.textContent = msg; e.style.display = 'block'; }
+function limpiarErrorGs() { document.getElementById('gsError').style.display = 'none'; }
+
+async function asegurarConfigGastos() {
+  if (gsConfig && gsConfigToken === tokenActual) return true;
+  const res = await apiConSesion('configGastos', []);
+  if (!res.success) {
+    if (!res.sesionExpirada) mostrarErrorGs(res.mensaje || 'No se pudo cargar el módulo.');
+    return false;
+  }
+  gsConfig = res;
+  gsConfigToken = tokenActual;
+  document.getElementById('gsfForma').innerHTML = opcionesHTML(res.formas);
+  document.getElementById('gsxForma').innerHTML = opcionesHTML(res.formas);
+  document.getElementById('gsFiltroForma').innerHTML = '<option value="">Todas las formas</option>' + opcionesHTML(res.formas);
+  document.getElementById('gsProveedores').innerHTML = res.proveedores.map(function(p) { return '<option value="' + esc(p) + '"></option>'; }).join('');
+  return true;
+}
+
+function gsMostrar(vista, titulo, sub) {
+  Object.keys(GS_VISTAS).forEach(function(k) { document.getElementById(GS_VISTAS[k]).style.display = (k === vista) ? 'block' : 'none'; });
+  const b = document.getElementById('btnGsNuevo');
+  b.style.display = (vista === 'lista' || vista === 'fijos') ? 'inline-block' : 'none';
+  b.textContent = vista === 'fijos' ? '+ Nuevo gasto fijo' : '+ Nuevo gasto';
+  document.getElementById('gsTitulo').textContent = titulo || '';
+  document.getElementById('gsSubtitulo').textContent = sub || '';
+  window.scrollTo({ top: 0 });
+}
+
+function volverGastos() {
+  const o = gsOrigen || {};
+  if (o.tipo === 'caso') { activarSeccionPanel('secCasosLista'); verFichaCaso(o.idCaso, ''); return; }
+  activarSeccionPanel('secGastos');
+  if (o.tipo === 'fijos') abrirFijos(); else abrirListaGastos();
+}
+
+function pillsGasto(g) {
+  const p = [];
+  if (g.estado !== 'Vigente') p.push('<span class="estado-pill sp-gris">Anulado</span>');
+  if (g.cobro === 'Cargado') p.push('<span class="estado-pill sp-ok">Cobrado al cliente ' + esc(dineroCb(g.montoCobrar)) + '</span>');
+  else if (g.cobro === 'Por cargar') p.push('<span class="estado-pill sp-urgente">⏳ Por cobrar al cliente ' + esc(dineroCb(g.montoCobrar)) + '</span>');
+  else if (g.cobro === 'No se cobra') p.push('<span class="estado-pill sp-gris">Lo asume el despacho</span>');
+  if (g.reembolso === 'Por reembolsar') p.push('<span class="estado-pill sp-proximo">Por reembolsar</span>');
+  else if (g.reembolso === 'Reembolsado') p.push('<span class="estado-pill sp-ok">Reembolsado</span>');
+  if (g.deducible) p.push('<span class="estado-pill sp-normal">🧾 Deducible</span>');
+  if (g.tieneArchivo) p.push('<span class="estado-pill sp-normal">📎 Comprobante</span>');
+  return p.join(' ');
+}
+
+function tarjetaGastoHTML(g, conCaso) {
+  const anulado = g.estado !== 'Vigente';
+  return '<div class="tarjeta-cli" data-idgasto="' + esc(g.id) + '"' + (anulado ? ' style="opacity:0.6;"' : '') + '>' +
+    '<div style="display:flex; justify-content:space-between; gap:8px; align-items:flex-start;"><strong>🧾 ' + esc(dineroCb(g.monto)) + ' · ' + esc(g.categoria) + '</strong><span class="id-chip">' + esc(g.id) + '</span></div>' +
+    '<div class="cli-sub">📅 ' + esc(fechaLarga(g.fecha)) + (g.proveedor ? ' · ' + esc(g.proveedor) : '') + ' · ' + esc(g.forma) + '</div>' +
+    '<div class="cli-sub">' + esc(g.descripcion) + '</div>' +
+    (conCaso && g.caso ? '<div class="cli-sub">⚖️ ' + esc(g.caso.descripcion) + (g.cliente ? ' · ' + esc(g.cliente.nombre) : '') + '</div>' : '') +
+    '<div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">' + pillsGasto(g) + '</div></div>';
+}
+
+// ---------- Entradas del menú ----------
+async function abrirGastosModo(modo) {
+  limpiarErrorGs();
+  const ok = await asegurarConfigGastos();
+  if (!ok) return;
+  gsModo = modo;
+  if (modo === 'nuevo') { abrirFormGasto({ ambito: 'Oficina', origen: { tipo: 'lista' } }); return; }
+  if (modo === 'fijos') { abrirFijos(); return; }
+  gsAmbitoLista = (modo === 'personales') ? 'Personal' : 'Despacho';
+  gsVista = (modo === 'porcargar') ? 'porCargar' : 'todos';
+  gsPeriodo = 'mes';
+  abrirListaGastos();
+}
+
+// ---------- Lista ----------
+function gsCategoriasFiltro() {
+  if (gsAmbitoLista === 'Personal') return gsConfig.categorias.Personal;
+  return gsConfig.categorias.Caso.concat(gsConfig.categorias.Oficina.filter(function(c) { return gsConfig.categorias.Caso.indexOf(c) === -1; }));
+}
+
+function abrirListaGastos() {
+  const personal = gsAmbitoLista === 'Personal';
+  let t, s;
+  if (personal) { t = 'Gastos personales'; s = '🔒 Solo tú ves estos gastos. No entran en la caja del despacho.'; }
+  else if (gsVista === 'porCargar') { t = 'Por cobrar al cliente'; s = 'Gastos de casos que aún no se suman a la cuenta del cliente.'; }
+  else { t = 'Gastos del despacho'; s = 'Gastos de la oficina y de los casos.'; }
+  document.getElementById('gsBuscar').value = '';
+  document.getElementById('gsFiltroAmbito').value = 'Despacho';
+  document.getElementById('gsFiltroAmbito').parentElement.style.display = personal ? 'none' : 'block';
+  document.getElementById('gsFiltroCategoria').innerHTML = '<option value="">Todas las categorías</option>' + opcionesHTML(gsCategoriasFiltro());
+  document.getElementById('gsFiltroForma').value = '';
+  gsMostrar('lista', t, s);
+  renderPeriodosGs();
+  cargarListaGastos();
+}
+
+function renderPeriodosGs() {
+  const pendiente = gsVista === 'porCargar' || gsVista === 'porReembolsar';
+  const cont = document.getElementById('gsPeriodos');
+  cont.style.display = pendiente ? 'none' : 'flex';
+  cont.innerHTML = CB_PERIODOS.map(function(p) {
+    return '<button type="button" class="tab-caso' + (gsPeriodo === p[0] ? ' activa' : '') + '" data-p="' + p[0] + '">' + p[1] + '</button>';
+  }).join('');
+}
+
+function renderResumenGastos(r) {
+  const personal = gsAmbitoLista === 'Personal';
+  let html = '<div style="font-size:11.5px; font-weight:800; color:var(--dorado); letter-spacing:1px;">TOTAL GASTADO</div>' +
+    '<div style="font-size:24px; font-weight:800;">' + esc(dineroCb(r.total)) + '</div>' +
+    '<div class="cli-sub" style="margin-top:2px;">' + r.cantidad + plural(r.cantidad, ' gasto', ' gastos') + '</div>';
+  if (!personal) html += '<div class="cli-sub">Oficina ' + esc(dineroCb(r.porAmbito.Oficina)) + ' · De casos ' + esc(dineroCb(r.porAmbito.Caso)) + (r.cobrado > 0 ? ' · Ya cobrado al cliente ' + esc(dineroCb(r.cobrado)) : '') + '</div>';
+  if (r.deducible > 0) html += '<div class="cli-sub">Marcados como deducibles: ' + esc(dineroCb(r.deducible)) + '</div>';
+  if (r.categorias.length) {
+    html += '<div style="margin-top:10px;">' + r.categorias.map(function(c) {
+      const pct = r.total > 0 ? Math.max(3, Math.round(c.total / r.total * 100)) : 0;
+      return '<div style="margin:7px 0;"><div style="display:flex; justify-content:space-between; font-size:12.5px;"><span>' + esc(c.categoria) + '</span><strong>' + esc(dineroCb(c.total)) + '</strong></div>' +
+        '<div style="background:var(--borde); border-radius:4px; height:6px;"><div style="background:var(--dorado); height:6px; border-radius:4px; width:' + pct + '%;"></div></div></div>';
+    }).join('') + '</div>';
+  }
+  document.getElementById('gsResumen').innerHTML = html;
+
+  const personalDefs = [['todos', r.cantidad, 'Todos'], ['anulados', r.anulados, 'Anulados']];
+  const defs = personal ? personalDefs : [
+    ['todos', r.cantidad, 'Todos'],
+    ['porCargar', r.pend.porCargar.n, '⏳ Por cobrar al cliente'],
+    ['porReembolsar', r.pend.porReembolsar.n, 'Por reembolsar'],
+    ['anulados', r.anulados, 'Anulados']
+  ];
+  document.getElementById('gsChipsVista').innerHTML = defs.map(function(d) {
+    return '<div class="chip-resumen' + (gsVista === d[0] ? ' activo' : '') + '" data-vista="' + d[0] + '"><div class="num">' + d[1] + '</div><div class="etq">' + d[2] + '</div></div>';
+  }).join('');
+}
+
+async function cargarListaGastos() {
+  const mi = ++seqGsLista;
+  const cont = document.getElementById('gsLista');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  try {
+    const res = await apiConSesion('listarGastos', [{
+      ambito: gsAmbitoLista === 'Personal' ? 'Personal' : document.getElementById('gsFiltroAmbito').value,
+      vista: gsVista, periodo: gsPeriodo, texto: document.getElementById('gsBuscar').value.trim(),
+      categoria: document.getElementById('gsFiltroCategoria').value, forma: document.getElementById('gsFiltroForma').value
+    }]);
+    if (mi !== seqGsLista) return;
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    renderResumenGastos(res.resumen);
+    cont.innerHTML = res.gastos.length ? res.gastos.map(function(g) { return tarjetaGastoHTML(g, true); }).join('') +
+      (res.truncado ? '<div class="cli-sub">Mostrando los primeros 300. Usa el buscador para acotar.</div>' : '')
+      : '<div class="msg-info" style="display:block;">' + (gsVista === 'porCargar' ? '🎉 No hay gastos pendientes de cobrar al cliente.' : 'No hay gastos con este filtro.') + '</div>';
+  } catch (e) {
+    if (mi === seqGsLista) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// ---------- Formulario ----------
+function gsSetAmbitoForm(ambito, bloqueado) {
+  gsAmbitoForm = ambito;
+  document.getElementById('gsfAmbitos').innerHTML = GS_AMBITOS.filter(function(a) { return !bloqueado || a[0] === ambito; }).map(function(a) {
+    return '<button type="button" class="tab-caso' + (a[0] === ambito ? ' activa' : '') + '" data-ambito="' + a[0] + '">' + a[1] + '</button>';
+  }).join('');
+  document.getElementById('gsfBloqueCaso').style.display = ambito === 'Caso' ? 'block' : 'none';
+  document.getElementById('gsfBloqueCobro').style.display = (ambito === 'Caso' && !gsEditando) ? 'block' : 'none';
+  document.getElementById('gsfAvisoPersonal').style.display = ambito === 'Personal' ? 'block' : 'none';
+  document.getElementById('gsfBloqueReembolso').style.display = (ambito !== 'Personal' && !gsEditando) ? 'flex' : 'none';
+  const sel = document.getElementById('gsfCategoria');
+  const actual = sel.value;
+  sel.innerHTML = '<option value="">Seleccionar...</option>' + opcionesHTML(gsConfig.categorias[ambito]);
+  if (gsConfig.categorias[ambito].indexOf(actual) >= 0) sel.value = actual;
+}
+
+function gsConfigurarComprobante() {
+  const f = document.getElementById('gsfForma').value;
+  const etq = { 'Transferencia': 'N° de comprobante de la transferencia', 'Cheque': 'N° del cheque', 'Tarjeta': 'N° de voucher o autorización' }[f];
+  document.getElementById('gsfBloqueComprobante').style.display = etq ? 'block' : 'none';
+  if (etq) document.getElementById('gsfLblComprobante').textContent = etq + ' (opcional)';
+  else document.getElementById('gsfComprobante').value = '';
+}
+
+function gsActualizarCobro() {
+  document.getElementById('gsfBloqueMontoCobrar').style.display = document.getElementById('gsfCobrar').value === 'no' ? 'none' : 'block';
+}
+
+function limpiarFormGasto() {
+  ['gsfBuscarCaso', 'gsfMonto', 'gsfDescripcion', 'gsfProveedor', 'gsfFactura', 'gsfComprobante', 'gsfMontoCobrar', 'gsfNotas'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('gsfResultadosCaso').innerHTML = '';
+  document.getElementById('gsfCasoElegido').style.display = 'none';
+  document.getElementById('gsfBuscadorCaso').style.display = 'block';
+  document.getElementById('gsfFecha').value = fechaHoyISO();
+  document.getElementById('gsfFecha').max = fechaHoyISO();
+  document.getElementById('gsfForma').value = 'Efectivo';
+  document.getElementById('gsfCobrar').value = 'ahora';
+  document.getElementById('gsfDeducible').checked = false;
+  document.getElementById('gsfReembolso').checked = false;
+  document.getElementById('gsfMonto').readOnly = false;
+  document.getElementById('gsfArchivo').value = '';
+  document.getElementById('gsfArchivoInfo').textContent = 'Toma una foto de la factura o del recibo.';
+  document.getElementById('errorGsForm').style.display = 'none';
+  gsArchivo = null;
+  gsConfigurarComprobante();
+  gsActualizarCobro();
+}
+
+function seleccionarCasoGs(c, bloqueado) {
+  gsCasoElegido = c;
+  const el = document.getElementById('gsfCasoElegido');
+  el.innerHTML = '<div class="cliente-confirmado"><div style="display:flex; justify-content:space-between; gap:8px;"><strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+    '<div class="cli-sub">👤 ' + esc(c.clienteNombre || '') + (c.clienteIdentificacion ? ' · ' + esc(c.clienteIdentificacion) : '') + '</div>' +
+    '<div class="cli-sub">' + esc([c.materia, c.numeroProceso, c.estado].filter(Boolean).join(' · ')) + '</div></div>' +
+    (bloqueado ? '' : '<button type="button" class="btn-secundario" id="btnGsfCambiarCaso" style="width:auto; margin-top:10px;">Cambiar caso</button>');
+  el.style.display = 'block';
+  document.getElementById('gsfBuscadorCaso').style.display = 'none';
+  if (!bloqueado) document.getElementById('btnGsfCambiarCaso').onclick = function() {
+    gsCasoElegido = null;
+    el.style.display = 'none';
+    document.getElementById('gsfBuscadorCaso').style.display = 'block';
+  };
+}
+
+async function buscarCasosGs() {
+  const mi = ++seqGsCaso;
+  const cont = document.getElementById('gsfResultadosCaso');
+  const texto = document.getElementById('gsfBuscarCaso').value.trim();
+  if (texto.length < 2) { cont.innerHTML = ''; return; }
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Buscando...</div>';
+  try {
+    const res = await apiConSesion('buscarCasosParaCobro', [texto]);
+    if (mi !== seqGsCaso) return;
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    if (!res.casos.length) { cont.innerHTML = '<div class="msg-info" style="display:block;">No se encontró ningún caso.</div>'; return; }
+    gsResultadosCaso = res.casos;
+    cont.innerHTML = res.casos.map(function(c, i) {
+      return '<div class="tarjeta-cli" data-i="' + i + '"><div style="display:flex; justify-content:space-between; gap:8px;"><strong>' + esc(c.descripcion) + '</strong><span class="id-chip">' + esc(c.id) + '</span></div>' +
+        '<div class="cli-sub">👤 ' + esc(c.clienteNombre) + ' · ' + esc(c.estado) + '</div></div>';
+    }).join('');
+  } catch (e) {
+    if (mi === seqGsCaso) cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// Foto: se reduce a 1400 px para que pese poco. PDF: hasta 4 MB.
+function prepararArchivoGasto(file) {
+  return new Promise(function(resolve, reject) {
+    if (!file) return resolve(null);
+    if (file.type === 'application/pdf') {
+      if (file.size > 4 * 1024 * 1024) return reject(new Error('El PDF pesa más de 4 MB.'));
+      const r = new FileReader();
+      r.onload = function() { resolve({ nombre: file.name, mime: file.type, base64: String(r.result).split(',')[1] }); };
+      r.onerror = function() { reject(new Error('No se pudo leer el archivo.')); };
+      r.readAsDataURL(file);
+      return;
+    }
+    if (!/^image\//.test(file.type)) return reject(new Error('Sube una foto o un PDF.'));
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = function() {
+      const factor = Math.min(1, 1400 / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * factor);
+      cv.height = Math.round(img.height * factor);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      resolve({ nombre: (file.name || 'foto').replace(/\.[^.]+$/, '') + '.jpg', mime: 'image/jpeg', base64: cv.toDataURL('image/jpeg', 0.8).split(',')[1] });
+    };
+    img.onerror = function() { URL.revokeObjectURL(url); reject(new Error('No se pudo leer la imagen.')); };
+    img.src = url;
+  });
+}
+
+async function subirArchivoGasto(id, archivo) {
+  if (!archivo) return '';
+  try {
+    const r = await apiConSesion('subirComprobanteGasto', [id, archivo.nombre, archivo.mime, archivo.base64]);
+    return r.success ? '' : (r.mensaje || 'No se pudo subir el comprobante.');
+  } catch (e) { return e.message; }
+}
+
+// opts: { ambito, caso, fijo, editar, origen }
+async function abrirFormGasto(opts) {
+  opts = opts || {};
+  activarSeccionPanel('secGastos');
+  limpiarErrorGs();
+  const ok = await asegurarConfigGastos();
+  if (!ok) return;
+  const ed = opts.editar || null;
+  gsEditando = ed;
+  if (!ed) gsOrigen = opts.origen || { tipo: 'lista' };
+  gsCasoElegido = null;
+  gsFijoActual = opts.fijo || null;
+  limpiarFormGasto();
+
+  const ambito = ed ? ed.ambito : (opts.fijo ? opts.fijo.ambito : (opts.caso ? 'Caso' : (opts.ambito || (gsAmbitoLista === 'Personal' && gsModo === 'personales' ? 'Personal' : 'Oficina'))));
+  gsSetAmbitoForm(ambito, !!ed);
+  gsMostrar('form', ed ? 'Editar gasto' : (opts.fijo ? 'Pago de un gasto fijo' : 'Nuevo gasto'), 'Los campos con * son obligatorios.');
+
+  if (opts.caso) seleccionarCasoGs(opts.caso, false);
+  if (opts.fijo) {
+    const f = opts.fijo;
+    document.getElementById('gsfCategoria').value = f.categoria;
+    document.getElementById('gsfDescripcion').value = f.descripcion;
+    document.getElementById('gsfProveedor').value = f.proveedor;
+    document.getElementById('gsfMonto').value = Number(f.monto).toFixed(2);
+    document.getElementById('gsfForma').value = f.forma;
+    gsConfigurarComprobante();
+  }
+  if (ed) {
+    document.getElementById('gsfMonto').value = Number(ed.monto).toFixed(2);
+    document.getElementById('gsfMonto').readOnly = !!ed.idAjuste;
+    document.getElementById('gsfFecha').value = ed.fecha;
+    document.getElementById('gsfCategoria').value = ed.categoria;
+    document.getElementById('gsfForma').value = ed.forma;
+    gsConfigurarComprobante();
+    document.getElementById('gsfDescripcion').value = ed.descripcion;
+    document.getElementById('gsfProveedor').value = ed.proveedor;
+    document.getElementById('gsfFactura').value = ed.factura;
+    document.getElementById('gsfComprobante').value = ed.comprobante;
+    document.getElementById('gsfDeducible').checked = ed.deducible;
+    document.getElementById('gsfNotas').value = ed.notas;
+    if (ed.caso) seleccionarCasoGs({ id: ed.caso.id, descripcion: ed.caso.descripcion, materia: ed.caso.materia, numeroProceso: ed.caso.numeroProceso, estado: ed.caso.estado,
+      clienteNombre: ed.cliente ? ed.cliente.nombre : '', clienteIdentificacion: ed.cliente ? ed.cliente.identificacion : '' }, true);
+  }
+}
+
+function enviarGasto(datos) {
+  return gsEditando ? apiConSesion('editarGasto', [gsEditando.id, datos]) : apiConSesion('registrarGasto', [datos]);
+}
+
+async function guardarFormGasto() {
+  const btn = document.getElementById('btnGsfGuardar');
+  const err = document.getElementById('errorGsForm');
+  err.style.display = 'none';
+  function mostrarError(m) { err.textContent = m; err.style.display = 'block'; err.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+
+  const v = function(id) { return document.getElementById(id).value.trim(); };
+  if (gsAmbitoForm === 'Caso' && !gsCasoElegido) return mostrarError('Elige el caso del gasto.');
+  if (!(parseMonto(v('gsfMonto')) > 0)) return mostrarError('Escribe el monto.');
+  if (!v('gsfFecha')) return mostrarError('Pon la fecha.');
+  if (!v('gsfCategoria')) return mostrarError('Elige la categoría.');
+  if (!v('gsfDescripcion')) return mostrarError('Escribe qué fue el gasto.');
+
+  const datos = {
+    ambito: gsAmbitoForm, idCaso: gsCasoElegido ? gsCasoElegido.id : '', monto: v('gsfMonto'), fecha: v('gsfFecha'),
+    categoria: v('gsfCategoria'), forma: v('gsfForma'), descripcion: v('gsfDescripcion'), proveedor: v('gsfProveedor'),
+    factura: v('gsfFactura'), comprobante: v('gsfComprobante'), deducible: document.getElementById('gsfDeducible').checked,
+    notas: v('gsfNotas'), cobrar: v('gsfCobrar'), montoCobrar: v('gsfMontoCobrar'),
+    reembolso: document.getElementById('gsfReembolso').checked ? 'Por reembolsar' : '',
+    idFijo: gsFijoActual ? gsFijoActual.id : '', mesFijo: fechaHoyISO().slice(0, 7), confirmarDuplicado: false
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    let res = await enviarGasto(datos);
+    if (!res.success && res.duplicado) {
+      if (!confirm(res.mensaje + '\n\n¿Registrarlo de todos modos?')) return;
+      datos.confirmarDuplicado = true;
+      res = await enviarGasto(datos);
+    }
+    if (!res.success) { if (!res.sesionExpirada) mostrarError(res.mensaje || 'No se pudo guardar.'); return; }
+    const id = gsEditando ? gsEditando.id : res.idGasto;
+    const fallo = await subirArchivoGasto(id, gsArchivo);
+    verGasto(id, res.mensaje + (fallo ? ' ⚠️ El gasto se guardó, pero el comprobante no se pudo subir: ' + fallo : ''));
+  } catch (e) {
+    mostrarError(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar gasto';
+  }
+}
+
+// ---------- Detalle ----------
+function base64ABlobUrl(b64, mime) {
+  const bytes = Uint8Array.from(atob(b64), function(c) { return c.charCodeAt(0); });
+  return URL.createObjectURL(new Blob([bytes], { type: mime }));
+}
+
+async function verComprobanteGasto(id) {
+  const res = await apiConSesion('obtenerComprobanteGasto', [id]);
+  if (!res.success) { if (!res.sesionExpirada) alert(res.mensaje || 'No se pudo abrir el comprobante.'); return; }
+  const url = base64ABlobUrl(res.base64, res.mime);
+  const fondo = document.getElementById('cbModal'), caja = document.getElementById('cbModalCaja');
+  caja.innerHTML = '<div style="font-weight:800; margin-bottom:10px;">🧾 Comprobante</div>' +
+    (res.mime === 'application/pdf'
+      ? '<a href="' + url + '" target="_blank" class="btn-primario" style="display:inline-block; width:auto; text-decoration:none; padding:10px 16px;">Abrir PDF</a>'
+      : '<a href="' + url + '" target="_blank"><img src="' + url + '" style="max-width:100%; border-radius:10px;"></a>') +
+    '<div style="margin-top:12px;"><button type="button" class="btn-secundario" id="mdCerrarImg" style="width:auto; margin:0;">Cerrar</button></div>';
+  fondo.style.display = 'flex';
+  const cerrar = function() { fondo.style.display = 'none'; caja.innerHTML = ''; fondo.onclick = null; };
+  document.getElementById('mdCerrarImg').onclick = cerrar;
+  fondo.onclick = function(e) { if (e.target === fondo) cerrar(); };
+}
+
+async function verGasto(id, mensajeOk, origen) {
+  if (origen) gsOrigen = origen;
+  activarSeccionPanel('secGastos');
+  limpiarErrorGs();
+  const ok = await asegurarConfigGastos();
+  if (!ok) return;
+  gsMostrar('detalle', 'Detalle del gasto', '');
+  const cont = document.getElementById('gsVistaDetalle');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  const volver = '<button type="button" class="btn-secundario" id="btnGsVolver" style="width:auto; margin:0 0 14px;">← Volver</button>';
+
+  try {
+    const res = await apiConSesion('obtenerGasto', [id]);
+    if (!res.success) {
+      cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>';
+      document.getElementById('btnGsVolver').onclick = volverGastos;
+      return;
+    }
+    const g = res.gasto, vig = g.estado === 'Vigente', caso = res.caso, cli = res.cliente;
+    let html = volver;
+    if (mensajeOk) html += '<div class="msg-info" style="display:block;">✅ ' + esc(mensajeOk) + '</div>';
+    html += '<div class="cli-sub" style="font-weight:800; letter-spacing:1px;">' + esc(g.ambito === 'Caso' ? 'GASTO DE UN CASO' : (g.ambito === 'Oficina' ? 'GASTO DE LA OFICINA' : 'GASTO PERSONAL')) + ' · ID ' + esc(g.id) + '</div>' +
+      '<div style="font-size:28px; font-weight:800; margin:2px 0 6px;">' + esc(dineroCb(g.monto)) + '</div>' +
+      '<div style="margin-bottom:12px; display:flex; gap:6px; flex-wrap:wrap;">' + pillsGasto({ estado: g.estado, cobro: g.cobro, montoCobrar: g.montoCobrar, reembolso: g.reembolso, deducible: g.deducible, tieneArchivo: false }) + '</div>';
+
+    html += '<div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">';
+    if (g.tieneArchivo) html += btnHTML('btnGsVerComp', '🧾 Ver comprobante', true);
+    if (vig) html += btnHTML('btnGsAddComp', g.tieneArchivo ? '📷 Cambiar comprobante' : '📷 Añadir comprobante') + btnHTML('btnGsEditar', '✏️ Editar');
+    if (vig && g.ambito === 'Caso' && g.cobro !== 'Cargado') html += btnHTML('btnGsCargar', '💰 Cargar a la cuenta del cliente');
+    if (vig && g.ambito === 'Caso' && g.cobro === 'Por cargar') html += btnHTML('btnGsNoCobrar', 'No cobrar');
+    if (vig && g.reembolso === 'Por reembolsar') html += btnHTML('btnGsReembolsado', '✅ Marcar reembolsado');
+    if (vig && g.reembolso === 'Reembolsado') html += btnHTML('btnGsPorReembolsar', '↩️ Volver a por reembolsar');
+    if (caso) html += btnHTML('btnGsVerCaso', '⚖️ Ver caso') + btnHTML('btnGsVerCuenta', '📂 Cuenta del cliente');
+    html += '</div><div id="gsArchivoMsg"></div>';
+
+    html += filaFicha('Fecha', fechaLarga(g.fecha)) + filaFicha('Categoría', g.categoria) + filaFicha('Descripción', g.descripcion) +
+      filaFicha('Proveedor', g.proveedor) + filaFicha('Forma de pago', g.forma) + filaFicha('Comprobante N°', g.comprobante) +
+      filaFicha('Factura N°', g.factura) + (caso ? filaFicha('Caso', caso.descripcion + ' (' + caso.id + ')') : '') + filaFicha('Cliente', cli ? cli.nombre : '') +
+      (g.ambito === 'Caso' && g.cobro === 'Cargado' ? filaFicha('Cargado a su cuenta', dineroCb(g.montoCobrar) + (res.ajuste ? ' (ajuste ' + res.ajuste.id + ')' : '')) : '') +
+      filaFicha('Notas', g.notas) + filaFicha('Registrado', [g.fechaRegistro, g.registradoPor].filter(Boolean).join(' · '));
+
+    if (vig) html += '<div class="grupo-form">Anular</div><div class="cli-sub">No se borra: queda como anulado' + (g.idAjuste ? ' y se quita el cargo de la cuenta del cliente' : '') + '.</div>' + btnHTML('btnGsAnular', '🗑 Anular gasto');
+    else html += '<div class="msg-info" style="display:block; margin-top:14px;">Gasto anulado' + (g.motivoAnulacion ? ': ' + esc(g.motivoAnulacion) : '') + '.</div>' + btnHTML('btnGsRestaurar', '♻️ Restaurar gasto');
+    cont.innerHTML = html;
+
+    const on = function(idb, fn) { const el = document.getElementById(idb); if (el) el.onclick = fn; };
+    const refrescar = async function(accion, params) {
+      const r = await apiConSesion(accion, params);
+      if (!r.success) { if (!r.sesionExpirada) alert(r.mensaje); return; }
+      verGasto(g.id, r.mensaje);
+    };
+    on('btnGsVolver', volverGastos);
+    on('btnGsVerComp', function() { verComprobanteGasto(g.id); });
+    on('btnGsEditar', function() { abrirFormGasto({ editar: Object.assign({}, g, { caso: caso, cliente: cli }) }); });
+    on('btnGsVerCaso', function() { activarSeccionPanel('secCasosLista'); verFichaCaso(caso.id, '', { tipo: 'lista' }); });
+    on('btnGsVerCuenta', function() { verCuentaCaso(caso.id, '', { tipo: 'pendientes' }); });
+    on('btnGsAddComp', function() {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*,application/pdf';
+      inp.onchange = async function() {
+        const msg = document.getElementById('gsArchivoMsg');
+        try {
+          msg.innerHTML = '<div class="msg-info" style="display:block;">Subiendo comprobante...</div>';
+          const fallo = await subirArchivoGasto(g.id, await prepararArchivoGasto(inp.files[0]));
+          if (fallo) msg.innerHTML = '<div class="msg-error" style="display:block;">' + esc(fallo) + '</div>';
+          else verGasto(g.id, 'Comprobante guardado.');
+        } catch (e) { msg.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>'; }
+      };
+      inp.click();
+    });
+    on('btnGsCargar', async function() {
+      const v = await modalCobros({
+        titulo: 'Cargar a la cuenta del cliente', texto: 'El monto se suma a lo que el cliente debe, como cargo adicional.',
+        campos: [{ id: 'monto', etiqueta: 'Monto a cobrar (US$)', tipo: 'text', inputmode: 'decimal', requerido: true, valor: Number(g.montoCobrar || g.monto).toFixed(2) }],
+        validar: function(v) { return parseMonto(v.monto) > 0 ? '' : 'El monto debe ser mayor a 0.'; }, confirmar: 'Cargar a su cuenta'
+      });
+      if (v) refrescar('cobrarGastoAlCliente', [g.id, 'cargar', v.monto]);
+    });
+    on('btnGsNoCobrar', function() { if (confirm('¿Este gasto lo asume el despacho y no se cobra al cliente?')) refrescar('cobrarGastoAlCliente', [g.id, 'noCobrar', '']); });
+    on('btnGsReembolsado', function() { refrescar('marcarReembolsoGasto', [g.id, 'Reembolsado']); });
+    on('btnGsPorReembolsar', function() { refrescar('marcarReembolsoGasto', [g.id, 'Por reembolsar']); });
+    on('btnGsAnular', async function() {
+      const v = await modalCobros({
+        titulo: 'Anular gasto', texto: 'Queda guardado como anulado.' + (g.idAjuste ? ' También se quita el cargo de la cuenta del cliente.' : ''),
+        campos: [
+          { id: 'motivo', etiqueta: 'Motivo', tipo: 'select', opciones: gsConfig.motivosAnular, requerido: true },
+          { id: 'detalle', etiqueta: 'Detalle (opcional)', tipo: 'textarea' }
+        ], confirmar: 'Anular gasto'
+      });
+      if (v) refrescar('anularGasto', [g.id, 'Anulado', v.motivo + (v.detalle ? ': ' + v.detalle : '')]);
+    });
+    on('btnGsRestaurar', function() { if (confirm('¿Restaurar este gasto?')) refrescar('anularGasto', [g.id, 'Vigente', '']); });
+  } catch (e) {
+    cont.innerHTML = volver + '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+    document.getElementById('btnGsVolver').onclick = volverGastos;
+  }
+}
+
+// ---------- Gastos fijos ----------
+async function abrirFijos() {
+  gsMostrar('fijos', 'Gastos fijos', 'Los pagos que se repiten cada mes. La app te avisa cuando toca pagar.');
+  const cont = document.getElementById('gsVistaFijos');
+  cont.innerHTML = '<div class="msg-info" style="display:block;">Cargando...</div>';
+  try {
+    const res = await apiConSesion('listarFijos', []);
+    if (!res.success) { cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    gsFijosDatos = {};
+    res.fijos.forEach(function(f) { gsFijosDatos[f.id] = f; });
+    let html = '';
+    if (res.resumen.pendientes) html += '<div class="msg-info" style="display:block;">Este mes faltan <b>' + res.resumen.pendientes + '</b> ' + plural(res.resumen.pendientes, 'pago', 'pagos') + ' por registrar (aprox. ' + esc(dineroCb(res.resumen.monto)) + ').</div>';
+    html += res.fijos.length ? res.fijos.map(function(f) {
+      let pill;
+      if (!f.activo) pill = '<span class="estado-pill sp-gris">En pausa</span>';
+      else if (!f.pendiente) pill = '<span class="estado-pill sp-ok">Al día este mes ✅</span>';
+      else if (f.dias < 0) pill = '<span class="estado-pill sp-vencido">Atrasado hace ' + (-f.dias) + plural(-f.dias, ' día', ' días') + '</span>';
+      else if (f.dias === 0) pill = '<span class="estado-pill sp-hoy">Vence hoy</span>';
+      else pill = '<span class="estado-pill ' + (f.dias <= 3 ? 'sp-urgente' : 'sp-normal') + '">Vence el ' + esc(fechaLarga(f.vence)) + '</span>';
+      return '<div class="tarjeta-cli" style="cursor:default;">' +
+        '<div style="display:flex; justify-content:space-between; gap:8px;"><strong>🔁 ' + esc(f.descripcion) + (f.ambito === 'Personal' ? ' 🙋' : '') + '</strong><span class="id-chip">' + esc(f.id) + '</span></div>' +
+        '<div class="cli-sub">' + esc(f.categoria) + ' · aprox. ' + esc(dineroCb(f.monto)) + ' · día ' + f.dia + ' de cada mes' + (f.proveedor ? ' · ' + esc(f.proveedor) : '') + '</div>' +
+        '<div style="margin-top:6px;">' + pill + '</div>' +
+        '<div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">' +
+          (f.pendiente ? '<button type="button" class="btn-secundario" data-fa="pagar" data-id="' + esc(f.id) + '" style="width:auto; margin:0; padding:8px 12px;">✅ Registrar pago</button>' +
+            '<button type="button" class="btn-secundario" data-fa="saltar" data-id="' + esc(f.id) + '" style="width:auto; margin:0; padding:8px 12px;">⏭ Saltar este mes</button>' : '') +
+          '<button type="button" class="btn-secundario" data-fa="editar" data-id="' + esc(f.id) + '" style="width:auto; margin:0; padding:8px 12px;">✏️ Editar</button>' +
+          '<button type="button" class="btn-secundario" data-fa="activar" data-id="' + esc(f.id) + '" style="width:auto; margin:0; padding:8px 12px;">' + (f.activo ? '⏸ Pausar' : '▶️ Activar') + '</button></div></div>';
+    }).join('') : '<div class="msg-info" style="display:block;">Aún no hay gastos fijos. Crea el arriendo, el internet, la luz... y te avisaremos cada mes.</div>';
+    cont.innerHTML = html;
+  } catch (e) {
+    cont.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+function gsxPoblarCategorias() {
+  const sel = document.getElementById('gsxCategoria');
+  const actual = sel.value;
+  const lista = gsConfig.categorias[document.getElementById('gsxAmbito').value];
+  sel.innerHTML = '<option value="">Seleccionar...</option>' + opcionesHTML(lista);
+  if (lista.indexOf(actual) >= 0) sel.value = actual;
+}
+
+function abrirFormFijo(f) {
+  gsFijoEditando = f || null;
+  ['gsxDescripcion', 'gsxProveedor', 'gsxMonto', 'gsxDia'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('gsxAmbito').value = f ? f.ambito : 'Oficina';
+  document.getElementById('gsxAmbito').disabled = !!f;
+  gsxPoblarCategorias();
+  document.getElementById('gsxForma').value = 'Transferencia';
+  document.getElementById('gsxActivo').checked = true;
+  document.getElementById('errorGsFijo').style.display = 'none';
+  if (f) {
+    document.getElementById('gsxCategoria').value = f.categoria;
+    document.getElementById('gsxDescripcion').value = f.descripcion;
+    document.getElementById('gsxProveedor').value = f.proveedor;
+    document.getElementById('gsxMonto').value = Number(f.monto).toFixed(2);
+    document.getElementById('gsxDia').value = f.dia;
+    document.getElementById('gsxForma').value = f.forma;
+    document.getElementById('gsxActivo').checked = f.activo;
+  }
+  gsMostrar('fijoform', f ? 'Editar gasto fijo' : 'Nuevo gasto fijo', 'Se repite cada mes. Te avisamos la víspera y el día en que toca pagar.');
+}
+
+async function guardarFormFijo() {
+  const btn = document.getElementById('btnGsxGuardar');
+  const err = document.getElementById('errorGsFijo');
+  err.style.display = 'none';
+  const v = function(id) { return document.getElementById(id).value.trim(); };
+  const datos = {
+    id: gsFijoEditando ? gsFijoEditando.id : '', ambito: v('gsxAmbito'), descripcion: v('gsxDescripcion'), categoria: v('gsxCategoria'),
+    proveedor: v('gsxProveedor'), monto: v('gsxMonto'), dia: v('gsxDia'), forma: v('gsxForma'), activo: document.getElementById('gsxActivo').checked
+  };
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+  try {
+    const res = await apiConSesion('guardarFijo', [datos]);
+    if (!res.success) { if (!res.sesionExpirada) { err.textContent = res.mensaje; err.style.display = 'block'; } return; }
+    await abrirFijos();
+    const cont = document.getElementById('gsVistaFijos');
+    cont.insertAdjacentHTML('afterbegin', '<div class="msg-info" style="display:block;">✅ ' + esc(res.mensaje) + '</div>');
+  } catch (e) {
+    err.textContent = e.message;
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar gasto fijo';
+  }
+}
+
+// ---------- Pestaña "Gastos" dentro de la ficha del caso ----------
+async function cargarGastosDeCaso(c, cli, caja) {
+  caja.className = '';
+  caja.onclick = null;
+  caja.innerHTML = '<div class="msg-info" style="display:block;">Cargando gastos...</div>';
+  try {
+    const res = await apiConSesion('listarGastos', [{ ambito: 'Caso', idCaso: c.id, periodo: 'todo', vista: 'todos' }]);
+    if (!res.success) { caja.innerHTML = '<div class="msg-error" style="display:block;">' + esc(res.mensaje) + '</div>'; return; }
+    const r = res.resumen;
+    const casoBase = { id: c.id, descripcion: c.descripcion, materia: c.materia, numeroProceso: c.numeroProceso, estado: c.estado, clienteNombre: cli.nombre || '', clienteIdentificacion: cli.identificacion || '' };
+    let html = '<div style="margin-bottom:12px;"><button type="button" class="btn-primario" data-gs="nuevo" style="width:auto; padding:9px 14px; font-size:13px;">+ Gasto del caso</button></div>';
+    html += '<div class="cli-sub" style="margin-bottom:12px;">Gastado ' + esc(dineroCb(r.total)) + ' · Ya cobrado al cliente ' + esc(dineroCb(r.cobrado)) +
+      (r.pend.porCargar.n ? ' · ⏳ Por cobrar ' + esc(dineroCb(r.pend.porCargar.monto)) : '') + '</div>';
+    html += res.gastos.length ? res.gastos.map(function(g) { return tarjetaGastoHTML(g, false); }).join('') : '<div class="msg-info" style="display:block;">Este caso aún no tiene gastos registrados.</div>';
+    caja.innerHTML = html;
+    caja.onclick = function(ev) {
+      if (ev.target.closest('[data-gs]')) { abrirFormGasto({ caso: casoBase, origen: { tipo: 'caso', idCaso: c.id } }); return; }
+      const t = ev.target.closest('.tarjeta-cli[data-idgasto]');
+      if (t) verGasto(t.getAttribute('data-idgasto'), '', { tipo: 'caso', idCaso: c.id });
+    };
+  } catch (e) {
+    caja.innerHTML = '<div class="msg-error" style="display:block;">' + esc(e.message) + '</div>';
+  }
+}
+
+// ---------- Eventos ----------
+document.getElementById('btnGsNuevo').addEventListener('click', function() {
+  if (document.getElementById('gsVistaFijos').style.display === 'block') { abrirFormFijo(null); return; }
+  abrirFormGasto({ ambito: gsAmbitoLista === 'Personal' ? 'Personal' : 'Oficina', origen: { tipo: 'lista' } });
+});
+
+document.getElementById('gsPeriodos').addEventListener('click', function(e) {
+  const b = e.target.closest('[data-p]');
+  if (!b) return;
+  gsPeriodo = b.getAttribute('data-p');
+  renderPeriodosGs();
+  cargarListaGastos();
+});
+document.getElementById('gsChipsVista').addEventListener('click', function(e) {
+  const chip = e.target.closest('.chip-resumen');
+  if (!chip) return;
+  gsVista = chip.getAttribute('data-vista');
+  renderPeriodosGs();
+  cargarListaGastos();
+});
+document.getElementById('gsBuscar').addEventListener('input', function() { clearTimeout(tmrGsBuscar); tmrGsBuscar = setTimeout(cargarListaGastos, 350); });
+['gsFiltroAmbito', 'gsFiltroCategoria', 'gsFiltroForma'].forEach(function(id) { document.getElementById(id).addEventListener('change', cargarListaGastos); });
+document.getElementById('gsLista').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli[data-idgasto]');
+  if (t) verGasto(t.getAttribute('data-idgasto'), '', { tipo: 'lista' });
+});
+
+document.getElementById('gsVistaFijos').addEventListener('click', async function(e) {
+  const b = e.target.closest('[data-fa]');
+  if (!b) return;
+  const f = gsFijosDatos[b.getAttribute('data-id')];
+  const a = b.getAttribute('data-fa');
+  if (a === 'pagar') abrirFormGasto({ fijo: f, origen: { tipo: 'fijos' } });
+  else if (a === 'editar') abrirFormFijo(f);
+  else {
+    if (a === 'saltar' && !confirm('¿Saltar este mes? No se te volverá a avisar hasta el próximo mes.')) return;
+    const r = a === 'saltar' ? await apiConSesion('saltarFijoMes', [f.id]) : await apiConSesion('cambiarActivoFijo', [f.id, !f.activo]);
+    if (!r.success && !r.sesionExpirada) alert(r.mensaje);
+    abrirFijos();
+  }
+});
+document.getElementById('gsxAmbito').addEventListener('change', gsxPoblarCategorias);
+document.getElementById('gsxDia').addEventListener('input', function() { this.value = this.value.replace(/\D/g, '').slice(0, 2); });
+document.getElementById('gsxMonto').addEventListener('input', function() { this.value = this.value.replace(/[^\d.,]/g, ''); });
+document.getElementById('btnGsxGuardar').addEventListener('click', guardarFormFijo);
+document.getElementById('btnGsxCancelar').addEventListener('click', abrirFijos);
+
+// Formulario de gasto
+document.getElementById('gsfAmbitos').addEventListener('click', function(e) {
+  const b = e.target.closest('[data-ambito]');
+  if (b && !gsEditando) gsSetAmbitoForm(b.getAttribute('data-ambito'), false);
+});
+document.getElementById('gsfForma').addEventListener('change', gsConfigurarComprobante);
+document.getElementById('gsfCobrar').addEventListener('change', gsActualizarCobro);
+document.getElementById('gsfMonto').addEventListener('input', function() { this.value = this.value.replace(/[^\d.,]/g, ''); });
+document.getElementById('gsfMontoCobrar').addEventListener('input', function() { this.value = this.value.replace(/[^\d.,]/g, ''); });
+document.getElementById('gsfBuscarCaso').addEventListener('input', function() { clearTimeout(tmrGsCaso); tmrGsCaso = setTimeout(buscarCasosGs, 350); });
+document.getElementById('gsfResultadosCaso').addEventListener('click', function(e) {
+  const t = e.target.closest('.tarjeta-cli');
+  if (t && gsResultadosCaso[Number(t.getAttribute('data-i'))]) seleccionarCasoGs(gsResultadosCaso[Number(t.getAttribute('data-i'))], false);
+});
+document.getElementById('gsfArchivo').addEventListener('change', async function() {
+  const info = document.getElementById('gsfArchivoInfo');
+  try {
+    gsArchivo = await prepararArchivoGasto(this.files[0]);
+    info.textContent = gsArchivo ? '📎 ' + gsArchivo.nombre + ' (~' + Math.round(gsArchivo.base64.length * 0.75 / 1024) + ' KB) · se subirá al guardar' : 'Toma una foto de la factura o del recibo.';
+  } catch (e) {
+    gsArchivo = null;
+    this.value = '';
+    info.textContent = '⚠️ ' + e.message;
+  }
+});
+document.getElementById('btnGsfGuardar').addEventListener('click', guardarFormGasto);
+document.getElementById('btnGsfCancelar').addEventListener('click', function() {
+  if (gsEditando) verGasto(gsEditando.id, '');
+  else volverGastos();
 });
   </script>
 </body>
